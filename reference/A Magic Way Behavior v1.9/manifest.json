@@ -1,0 +1,40 @@
+{
+    "format_version": 2,
+    "header": {
+        "description": "Created by Kamii",
+        "name": "A Magic Way v1.9 Data",
+        "uuid": "cd107d2a-333f-4347-ab54-6917142be0d7",
+        "version": [1, 9, 0],
+        "min_engine_version": [1, 21, 0]
+    },
+    "modules": [
+        {
+            "description": "",
+            "type": "script",
+            "language": "javascript",
+            "uuid": "61d09ab0-623b-40d9-aab4-a0deea620d23",
+            "version": [1, 9, 0],
+            "entry": "scripts/main.js"
+        }
+    ],
+    "dependencies": [
+        {
+			"module_name": "@minecraft/server",
+			"version": "2.1.0"
+		},
+        {
+			"module_name": "@minecraft/server-ui",
+			"version": "2.0.0"
+		},
+        {
+            "uuid": "994f73a2-05ec-41ce-876c-d388a526d9f5",
+            "version": [1, 9, 0]
+        }
+    ],
+    "metadata": {
+        "authors": [
+            "Kamii"
+        ],
+        "product_type": "addon"
+    }
+}

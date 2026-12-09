@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:machine_gun_arrow_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_combat",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "machine_gun_arrow",
+                "name": "Machine Gun Arrow",
+                "path": "textures/ui/magic_list/machine_gun_arrow",
+                "attribute": [
+                    "creation",
+                    "manipulation",
+                    "nature"
+                ],
+                "grade": "intermediate",
+                "type": "combat",
+                "cast_duration": 26,
+                "soul_cost": 40,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Unleashes a rapid volley of magical arrows in the direction the caster is facing"
+            }
+        }
+    }
+}

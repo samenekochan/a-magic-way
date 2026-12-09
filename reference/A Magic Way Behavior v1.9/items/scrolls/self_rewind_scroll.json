@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:self_rewind_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_action",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "self_rewind",
+                "name": "Self Rewind",
+                "path": "textures/ui/magic_list/self_rewind",
+                "attribute": [
+                    "restoration",
+                    "dark",
+                    "void"
+                ],
+                "grade": "expert",
+                "type": "action",
+                "cast_duration": 7,
+                "soul_cost": 50,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Reverses time for the caster returning them to their position and state from up to 10 seconds ago"
+            }
+        }
+    }
+}

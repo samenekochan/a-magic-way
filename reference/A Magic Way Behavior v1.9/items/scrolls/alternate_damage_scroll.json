@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:alternate_damage_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_curse",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "alternate_damage",
+                "name": "Alternate Damage",
+                "path": "textures/ui/magic_list/alternate_damage",
+                "attribute": [
+                    "conjuration",
+                    "dark"
+                ],
+                "grade": "advance",
+                "type": "curse",
+                "cast_duration": 34,
+                "soul_cost": 41,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Creates a voodoo link puppet that redirects damage taken by the caster to a selected target entity"
+            }
+        }
+    }
+}

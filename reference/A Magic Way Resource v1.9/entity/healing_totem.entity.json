@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "amw:healing_totem",
+      "materials": {
+        "default": "entity"
+      },
+      "textures": {
+        "default": "textures/entity/magic/healing_totem"
+      },
+      "geometry": {
+        "default": "geometry.healing_totem"
+      },
+      "animations": {
+        "root": "animation.general.random_rotation"
+      },
+      "scripts": {
+        "animate": [
+          "root"
+        ],
+				"initialize": [
+					"variable.random_rot = Math.random_integer(0, 3) * 90;"
+				]
+      },
+      "render_controllers": [ "controller.render.default" ]
+    }
+  }
+}

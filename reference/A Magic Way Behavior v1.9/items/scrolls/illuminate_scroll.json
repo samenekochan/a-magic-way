@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:illuminate_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "illuminate",
+                "name": "Illuminate",
+                "path": "textures/ui/magic_list/illuminate",
+                "attribute": [
+                    "transmutation",
+                    "light",
+                    "nature"
+                ],
+                "grade": "intermediate",
+                "type": "create",
+                "cast_duration": 18,
+                "soul_cost": 13,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Creates a stationary glowing orb of light at the targeted location"
+            }
+        }
+    }
+}

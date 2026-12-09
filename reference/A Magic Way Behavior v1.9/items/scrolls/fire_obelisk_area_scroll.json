@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:fire_obelisk_area_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "fire_obelisk_area",
+                "name": "Fire Obelisk Area",
+                "path": "textures/ui/magic_list/fire_obelisk_area",
+                "attribute": [
+                    "creation",
+                    "fire"
+                ],
+                "grade": "advance",
+                "type": "create",
+                "cast_duration": 20,
+                "soul_cost": 22,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Summons four fiery obelisks around the caster each damaging entities that approach them"
+            }
+        }
+    }
+}

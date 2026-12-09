@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:exploding_tnt_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "exploding_tnt",
+                "name": "Exploding TNT",
+                "path": "textures/ui/magic_list/exploding_tnt",
+                "attribute": [
+                    "transmutation",
+                    "nature",
+                    "fire"
+                ],
+                "grade": "intermediate",
+                "type": "create",
+                "cast_duration": 20,
+                "soul_cost": 18,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Conjures and throws a primed TNT block in the direction the caster is facing"
+            }
+        }
+    }
+}

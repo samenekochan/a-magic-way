@@ -1,0 +1,6 @@
+{
+    "parent": "minecraft:item/generated",
+    "textures": {
+        "layer0": "amagicway:item/fire_magic_essence"
+    }
+}

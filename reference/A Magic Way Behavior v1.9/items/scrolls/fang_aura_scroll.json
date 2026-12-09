@@ -1,0 +1,39 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:fang_aura_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_summon",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "fang_aura",
+                "name": "Fang Aura",
+                "path": "textures/ui/magic_list/fang_aura",
+                "attribute": [
+                    "creation",
+                    "conjuration",
+                    "dark",
+                    "nature"
+                ],
+                "grade": "advance",
+                "type": "summon",
+                "cast_duration": 10,
+                "soul_cost": 64,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Summons a protective ring of evoker fangs that erupt around the caster damaging nearby enemies"
+            }
+        }
+    }
+}

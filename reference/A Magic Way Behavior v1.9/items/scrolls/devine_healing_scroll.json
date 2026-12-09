@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:devine_healing_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_enchance",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "devine_healing",
+                "name": "Devine Healing",
+                "path": "textures/ui/magic_list/devine_healing",
+                "attribute": [
+                    "restoration",
+                    "light"
+                ],
+                "grade": "advance",
+                "type": "enchance",
+                "cast_duration": 25,
+                "soul_cost": 25,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Emits a wave of healing energy that restores the health of all nearby players"
+            }
+        }
+    }
+}

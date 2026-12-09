@@ -1,0 +1,67 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:angelic_wand",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.wand"
+            }
+        },
+        "components": {
+            "minecraft:icon": "angelic_wand",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_cast_magic"
+                ]
+            },
+            "minecraft:cooldown": {
+                "category": "cast",
+                "duration": 0.8
+            },
+            "minecraft:enchantable": {
+                "slot": "shears",
+                "value": 10
+            },
+            "minecraft:durability": {
+                "damage_chance": {
+                    "min": 50,
+                    "max": 100
+                },
+                "max_durability": 32
+            },
+            "minecraft:repairable": {
+                "repair_items": [
+                    {
+                        "repair_amount": "context.other->q.remaining_durability",
+                        "items": [
+                            "amw:angelic_wand"
+                        ]
+                    },
+                    {
+                        "repair_amount": 6,
+                        "items": [
+                            "minecraft:gold_ingot"
+                        ]
+                    }
+                ]
+            },
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:hand_equipped": true,
+            "minecraft:use_modifiers": {
+                "use_duration": 99999,
+                "movement_modifier": 0.65
+            },
+            "magic:casting_weapon": {
+                "cast_efficiency": 0.9,
+                "soul_efficiency": 1.5,
+                "fast_swap": {}
+            },
+            "magic:attribute": {
+                "points": 10,
+                "predefine_attributes": {}
+            }
+        }
+    }
+}

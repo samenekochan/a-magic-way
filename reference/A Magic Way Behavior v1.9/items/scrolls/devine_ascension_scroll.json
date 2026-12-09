@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:devine_ascension_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_action",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "devine_ascension",
+                "name": "Devine Ascension",
+                "path": "textures/ui/magic_list/devine_ascension",
+                "attribute": [
+                    "destruction",
+                    "transmutation",
+                    "light"
+                ],
+                "grade": "master",
+                "type": "action",
+                "cast_duration": 56,
+                "soul_cost": 80,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Empowers the caster with divine flight allowing them to phase through solid objects. Activate by interacting with the casting weapon"
+            }
+        }
+    }
+}

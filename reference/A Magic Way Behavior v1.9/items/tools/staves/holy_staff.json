@@ -1,0 +1,66 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:holy_staff",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.staff"
+            }
+        },
+        "components": {
+            "minecraft:icon": "holy_staff",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_cast_magic"
+                ]
+            },
+            "minecraft:cooldown": {
+                "category": "cast",
+                "duration": 2.8
+            },
+            "minecraft:enchantable": {
+                "slot": "shears",
+                "value": 10
+            },
+            "minecraft:durability": {
+                "damage_chance": {
+                    "min": 50,
+                    "max": 100
+                },
+                "max_durability": 64
+            },
+            "minecraft:repairable": {
+                "repair_items": [
+                    {
+                        "repair_amount": "context.other->q.remaining_durability",
+                        "items": [
+                            "amw:holy_staff"
+                        ]
+                    },
+                    {
+                        "repair_amount": 14,
+                        "items": [
+                            "minecraft:gold_ingot"
+                        ]
+                    }
+                ]
+            },
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:hand_equipped": true,
+            "minecraft:use_modifiers": {
+                "use_duration": 99999,
+                "movement_modifier": 0.35
+            },
+            "magic:casting_weapon": {
+                "cast_efficiency": 1.9,
+                "soul_efficiency": 0.9
+            },
+            "magic:attribute": {
+                "points": 15,
+                "predefine_attributes": {}
+            }
+        }
+    }
+}

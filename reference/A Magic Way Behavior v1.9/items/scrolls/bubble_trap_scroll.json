@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:bubble_trap_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_action",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "bubble_trap",
+                "name": "Bubble Trap",
+                "path": "textures/ui/magic_list/bubble_trap",
+                "attribute": [
+                    "transmutation",
+                    "water"
+                ],
+                "grade": "intermediate",
+                "type": "action",
+                "cast_duration": 10,
+                "soul_cost": 13,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Places a magical trap that when triggered encases the victim in a bubble causing them to float for 10 seconds"
+            }
+        }
+    }
+}

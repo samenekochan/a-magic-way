@@ -1,0 +1,85 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:crafting_items_catalog": {
+    "categories": [
+      {
+        "category_name": "equipment",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "amw:alchemist_journal_part_1",
+              "name": "minecraft:itemGroup.name.spell_book"
+            },
+            "items": [
+            ]
+          }
+        ]
+      },
+      {
+        "category_name": "items",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "amw:armadillo_spinner_scroll",
+              "name": "minecraft:itemGroup.name.scroll"
+            },
+            "items": [
+            ]
+          }
+        ]
+      },
+      {
+        "category_name": "equipment",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "amw:wand",
+              "name": "minecraft:itemGroup.name.wand"
+            },
+            "items": [
+            ]
+          }
+        ]
+      },
+      {
+        "category_name": "equipment",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "amw:staff",
+              "name": "minecraft:itemGroup.name.staff"
+            },
+            "items": [
+            ]
+          }
+        ]
+      },
+      {
+        "category_name": "equipment",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "amw:training_spellsword",
+              "name": "minecraft:itemGroup.name.spellsword"
+            },
+            "items": [
+            ]
+          }
+        ]
+      },
+      {
+        "category_name": "items",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "amw:magic_essence",
+              "name": "minecraft:itemGroup.name.magic_essence"
+            },
+            "items": [
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

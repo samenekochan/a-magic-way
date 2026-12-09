@@ -1,0 +1,5 @@
+{
+    "java.settings.url": ".vscode/java.prefs",
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.compile.nullAnalysis.mode": "interactive"
+}

@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:armadillo_spinner_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_summon",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "armadillo_spinner",
+                "name": "Armadillo Spinner",
+                "path": "textures/ui/magic_list/armadillo_spinner",
+                "attribute": [
+                    "creation",
+                    "nature"
+                ],
+                "grade": "advance",
+                "type": "summon",
+                "cast_duration": 10,
+                "soul_cost": 17,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Summons a magical spiked armadillo shell that rolls around bouncing off surfaces and attacking nearby entities"
+            }
+        }
+    }
+}

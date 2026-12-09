@@ -1,0 +1,59 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:sacred_book",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "sacred_book",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/sacred_book",
+                "name": "Sacred Book",
+                "max_spell": 8,
+                "compatible_attributes": [
+                    "dark",
+                    "light"
+                ],
+                "incompatible_attributes": [
+                    "restoration"
+                ],
+                "compatible_types": [
+                    "action",
+                    "curse",
+                    "create",
+                    "enchance",
+                    "summon"
+                ],
+                "grade": [
+                    1,
+                    3
+                ]
+            },
+            "magic:attribute": {
+                "points": 30,
+                "predefine_attributes": {
+                    "soul_capacity": 5,
+                    "dark_magic": 1,
+                    "light_magic": 1
+                }
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:alchemist_journal_part_2",
+                    "amw:grimore"
+                ],
+                "cost": 22
+            }
+        }
+    }
+}

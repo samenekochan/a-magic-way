@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:purify_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_enchance",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "purify",
+                "name": "Purify",
+                "path": "textures/ui/magic_list/purify",
+                "attribute": [
+                    "restoration",
+                    "light"
+                ],
+                "grade": "intermediate",
+                "type": "enchance",
+                "cast_duration": 45,
+                "soul_cost": 20,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Cleanses the caster of all negative status effects and potion debuffs"
+            }
+        }
+    }
+}

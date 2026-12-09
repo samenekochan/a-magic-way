@@ -1,0 +1,51 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:summoner_tale",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "summoner_tale",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/summoner_tale",
+                "name": "Summoner's Tale",
+                "max_spell": 3,
+                "compatible_attributes": [
+                    "creation",
+                    "conjuration"
+                ],
+                "incompatible_attributes": [
+                    "destruction",
+                    "restoration"
+                ],
+                "compatible_types": [
+                    "summon"
+                ],
+                "grade": [
+                    0,
+                    2
+                ]
+            },
+            "magic:attribute": {
+                "points": 20,
+                "predefine_attributes": {}
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:basic_spell_book"
+                ],
+                "cost": 5
+            }
+        }
+    }
+}

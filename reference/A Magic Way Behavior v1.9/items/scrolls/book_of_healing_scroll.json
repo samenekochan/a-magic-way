@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:book_of_healing_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_enchance",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "book_of_healing",
+                "name": "Book Of Healing",
+                "path": "textures/ui/magic_list/book_of_healing",
+                "attribute": [
+                    "restoration",
+                    "light"
+                ],
+                "grade": "advance",
+                "type": "enchance",
+                "cast_duration": 33,
+                "soul_cost": 21,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Channels restorative magic to heal all players and friendly animals in the vicinity"
+            }
+        }
+    }
+}

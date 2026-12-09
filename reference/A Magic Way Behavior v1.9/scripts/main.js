@@ -1,0 +1,1 @@
+import "./main_a_magic_way.js"

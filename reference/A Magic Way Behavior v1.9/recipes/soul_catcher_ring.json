@@ -1,0 +1,28 @@
+{
+"format_version": "1.16.100",
+	"minecraft:recipe_shaped": {
+		"description": {
+		  "identifier": "amw:soul_catcher_ring"
+		},
+		"tags": [ "crafting_table" ],
+		"pattern": [
+			"YXZ",
+			"X X",
+			"ZXZ"
+		],
+		"key": {
+			"X": {
+				"item": "minecraft:iron_ingot"
+			},
+			"Y": {
+				"item": "minecraft:amethyst_shard"
+			},
+			"Z": {
+				"item": "minecraft:blaze_powder"
+			}
+		},
+		"result": {
+			"item": "amw:soul_catcher_ring"
+		}
+	}
+}

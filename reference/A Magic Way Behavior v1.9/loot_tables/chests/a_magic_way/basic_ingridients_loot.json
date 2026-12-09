@@ -1,0 +1,144 @@
+{
+  "pools": [
+    {
+      "rolls": 2,
+      "entries": [
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:dark_magic_essence",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:fire_magic_essence",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:ice_magic_essence",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:light_magic_essence",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:nature_magic_essence",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:thunder_magic_essence",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:wind_magic_essence",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:water_magic_essence",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 0,
+                "max": 2
+              },
+              "add": false
+            }
+          ],
+          "name": "amw:wind_magic_essence",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

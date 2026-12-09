@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:fang_buffer_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_summon",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "fang_buffer",
+                "name": "Fang Buffer",
+                "path": "textures/ui/magic_list/fang_buffer",
+                "attribute": [
+                    "creation",
+                    "conjuration",
+                    "dark"
+                ],
+                "grade": "advance",
+                "type": "summon",
+                "cast_duration": 30,
+                "soul_cost": 14,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Places an enchantment on an area causing it to periodically summon evoker fangs for 30 seconds"
+            }
+        }
+    }
+}

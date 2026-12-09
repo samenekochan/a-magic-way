@@ -1,0 +1,39 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:charged_ancor_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "charged_ancor",
+                "name": "Charged Ancor",
+                "path": "textures/ui/magic_list/charged_ancor",
+                "attribute": [
+                    "transmutation",
+                    "creation",
+                    "nature",
+                    "thunder"
+                ],
+                "grade": "advance",
+                "type": "create",
+                "cast_duration": 31,
+                "soul_cost": 37,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Places a charged anchor at the target location which periodically strikes the nearest entity with lightning"
+            }
+        }
+    }
+}

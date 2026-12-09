@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:skeleton_servant_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_summon",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "skeleton_servant",
+                "name": "Skeleton Servant",
+                "path": "textures/ui/magic_list/skeleton_servant",
+                "attribute": [
+                    "creation",
+                    "dark"
+                ],
+                "grade": "advance",
+                "type": "summon",
+                "cast_duration": 39,
+                "soul_cost": 70,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Summons a single skeleton minion to serve and fight for the caster"
+            }
+        }
+    }
+}

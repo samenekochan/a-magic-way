@@ -1,0 +1,25 @@
+{
+"format_version": "1.16.100",
+	"minecraft:recipe_shaped": {
+		"description": {
+		  "identifier": "amw:mage_robe"
+		},
+		"tags": [ "crafting_table" ],
+		"pattern": [
+			"X X",
+			"XYX",
+			"YXY"
+		],
+		"key": {
+			"X": {
+				"item": "minecraft:wool"
+			},
+			"Y": {
+				"item": "amw:magic_essence"
+			}
+		},
+		"result": {
+			"item": "amw:mage_robe"
+		}
+	}
+}

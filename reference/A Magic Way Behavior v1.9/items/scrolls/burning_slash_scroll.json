@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:burning_slash_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_combat",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "burning_slash",
+                "name": "Burning Slash",
+                "path": "textures/ui/magic_list/burning_slash",
+                "attribute": [
+                    "manipulation",
+                    "fire"
+                ],
+                "grade": "intermediate",
+                "type": "combat",
+                "cast_duration": 5,
+                "soul_cost": 15,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Imbues the caster's next melee attack with fire setting the target ablaze"
+            }
+        }
+    }
+}

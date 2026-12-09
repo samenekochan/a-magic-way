@@ -1,0 +1,25 @@
+{
+"format_version": "1.16.100",
+	"minecraft:recipe_shaped": {
+		"description": {
+		  "identifier": "amw:mage_leggings"
+		},
+		"tags": [ "crafting_table" ],
+		"pattern": [
+			"XXX",
+			"Y Y",
+			"X X"
+		],
+		"key": {
+			"X": {
+				"item": "minecraft:wool"
+			},
+			"Y": {
+				"item": "amw:magic_essence"
+			}
+		},
+		"result": {
+			"item": "amw:mage_leggings"
+		}
+	}
+}

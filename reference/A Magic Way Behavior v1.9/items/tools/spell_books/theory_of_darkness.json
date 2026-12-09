@@ -1,0 +1,63 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:theory_of_darkness",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "theory_of_darkness",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/theory_of_darkness",
+                "name": "Theory of Darkness",
+                "max_spell": 7,
+                "compatible_attributes": [
+                    "dark",
+                    "void"
+                ],
+                "incompatible_attributes": [
+                    "nature",
+                    "fire",
+                    "light",
+                    "ice"
+                ],
+                "compatible_types": [
+                    "action",
+                    "curse",
+                    "create",
+                    "enchance",
+                    "summon",
+                    "combat"
+                ],
+                "grade": [
+                    0,
+                    3
+                ]
+            },
+            "magic:attribute": {
+                "points": 40,
+                "predefine_attributes": {
+                    "soul_capacity": 5,
+                    "dark_magic": 1,
+                    "void_magic": 1
+                }
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:wicked_book",
+                    "amw:naturalist_guidance"
+                ],
+                "cost": 22
+            }
+        }
+    }
+}

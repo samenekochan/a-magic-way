@@ -1,0 +1,58 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:wicked_book",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "wicked_book",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/wicked_book",
+                "name": "Wicked Book",
+                "max_spell": 5,
+                "compatible_attributes": [
+                    "creation",
+                    "restoration",
+                    "conjuration",
+                    "destruction",
+                    "transmutation",
+                    "manipulation"
+                ],
+                "incompatible_attributes": [],
+                "compatible_types": [
+                    "action",
+                    "curse",
+                    "enchance"
+                ],
+                "grade": [
+                    0,
+                    3
+                ]
+            },
+            "magic:attribute": {
+                "points": 30,
+                "predefine_attributes": {
+                    "dark_magic": 1
+                }
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:book_of_witchcraft",
+                    "amw:summoner_tale",
+                    "amw:wizard_knowledge_volume_1"
+                ],
+                "cost": 17
+            }
+        }
+    }
+}

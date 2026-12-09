@@ -1,0 +1,13 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_smithing_transform": {
+    "description": {
+      "identifier": "amw:smithing_battlemage_hat"
+    },
+    "tags": [ "smithing_table" ],
+    "template": "minecraft:netherite_upgrade_smithing_template",
+    "base": "amw:mage_hat",
+    "addition": "minecraft:netherite_ingot",
+    "result": "amw:battlemage_hat"
+  }
+}

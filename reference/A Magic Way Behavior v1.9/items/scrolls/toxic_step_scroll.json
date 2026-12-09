@@ -1,0 +1,39 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:toxic_step_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_curse",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "toxic_step",
+                "name": "Toxic Step",
+                "path": "textures/ui/magic_list/toxic_step",
+                "attribute": [
+                    "transmutation",
+                    "destruction",
+                    "dark",
+                    "water"
+                ],
+                "grade": "intermediate",
+                "type": "curse",
+                "cast_duration": 15,
+                "soul_cost": 30,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Leaves a trail of poisonous residue on the ground as the caster moves harming pursuing entities"
+            }
+        }
+    }
+}

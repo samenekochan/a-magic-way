@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:blood_surge_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_combat",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "blood_surge",
+                "name": "Blood Surge",
+                "path": "textures/ui/magic_list/blood_surge",
+                "attribute": [
+                    "manipulation",
+                    "dark",
+                    "water"
+                ],
+                "grade": "intermediate",
+                "type": "combat",
+                "cast_duration": 9,
+                "soul_cost": 12,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Conjures and projects a sharp spike of solidified blood towards the target"
+            }
+        }
+    }
+}

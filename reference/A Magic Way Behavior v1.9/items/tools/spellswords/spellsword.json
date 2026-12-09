@@ -1,0 +1,108 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:spellsword",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spellsword"
+            }
+        },
+        "components": {
+            "minecraft:icon": "spellsword",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_cast_magic"
+                ]
+            },
+            "minecraft:cooldown": {
+                "category": "cast",
+                "duration": 1
+            },
+            "minecraft:enchantable": {
+                "slot": "sword",
+                "value": 10
+            },
+            "minecraft:durability": {
+                "damage_chance": {
+                    "min": 50,
+                    "max": 100
+                },
+                "max_durability": 128
+            },
+            "minecraft:repairable": {
+                "repair_items": [
+                    {
+                        "repair_amount": "context.other->q.remaining_durability",
+                        "items": [
+                            "amw:spellsword"
+                        ]
+                    },
+                    {
+                        "repair_amount": 24,
+                        "items": [
+                            "minecraft:amethyst_shard"
+                        ]
+                    },
+                    {
+                        "repair_amount": 18,
+                        "items": [
+                            "minecraft:iron_ingot"
+                        ]
+                    },
+                    {
+                        "repair_amount": 11,
+                        "items": [
+                            "minecraft:gold_ingot"
+                        ]
+                    }
+                ]
+            },
+            "minecraft:damage": 6,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:hand_equipped": true,
+            "magic:spellbook": {
+                "path": "textures/items/spellsword",
+                "name": "Spellsword",
+                "max_spell": 3,
+                "compatible_attributes": [
+                    "creation",
+                    "restoration",
+                    "conjuration",
+                    "destruction",
+                    "transmutation",
+                    "manipulation",
+                    "nature",
+                    "fire",
+                    "void",
+                    "dark",
+                    "light",
+                    "ice",
+                    "thunder"
+                ],
+                "compatible_types": [
+                    "action",
+                    "curse",
+                    "create",
+                    "enchance",
+                    "summon",
+                    "combat"
+                ],
+                "incompatible_attributes": [],
+                "grade": [
+                    0,
+                    3
+                ]
+            },
+            "magic:casting_weapon": {
+                "cast_efficiency": 1.3,
+                "soul_efficiency": 1
+            },
+            "magic:attribute": {
+                "points": 15,
+                "predefine_attributes": {}
+            }
+        }
+    }
+}

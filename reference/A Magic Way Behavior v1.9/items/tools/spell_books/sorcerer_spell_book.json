@@ -1,0 +1,57 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:sorcerer_spell_book",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "sorcerer_spell_book",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/sorcerer_spell_book",
+                "name": "Sorcerer's Spell Book",
+                "max_spell": 8,
+                "compatible_attributes": [
+                    "creation",
+                    "restoration",
+                    "conjuration",
+                    "destruction",
+                    "transmutation"
+                ],
+                "incompatible_attributes": [],
+                "compatible_types": [
+                    "enchance",
+                    "action",
+                    "create"
+                ],
+                "grade": [
+                    1,
+                    3
+                ]
+            },
+            "magic:attribute": {
+                "points": 40,
+                "predefine_attributes": {
+                    "soul_capacity": 35
+                }
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:wicked_book",
+                    "amw:wizard_knowledge_volume_2",
+                    "amw:grimore"
+                ],
+                "cost": 29
+            }
+        }
+    }
+}

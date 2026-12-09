@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:evoker_fang_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_summon",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "evoker_fang",
+                "name": "Evoker Fang",
+                "path": "textures/ui/magic_list/evoker_fang",
+                "attribute": [
+                    "creation",
+                    "conjuration",
+                    "dark"
+                ],
+                "grade": "intermediate",
+                "type": "summon",
+                "cast_duration": 10,
+                "soul_cost": 24,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Conjures a magical fang that erupts from the ground mimicking the attack of an Evoker"
+            }
+        }
+    }
+}

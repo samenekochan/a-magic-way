@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:thunder_streak_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "thunder_streak",
+                "name": "Thunder Streak",
+                "path": "textures/ui/magic_list/thunder_streak",
+                "attribute": [
+                    "transmutation",
+                    "thunder"
+                ],
+                "grade": "intermediate",
+                "type": "create",
+                "cast_duration": 25,
+                "soul_cost": 21,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Strikes a primary target with lightning which then arcs to damage additional nearby enemies"
+            }
+        }
+    }
+}

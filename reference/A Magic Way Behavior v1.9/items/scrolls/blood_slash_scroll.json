@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:blood_slash_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "blood_slash",
+                "name": "Blood Slash",
+                "path": "textures/ui/magic_list/blood_slash",
+                "attribute": [
+                    "manipulation",
+                    "dark",
+                    "water"
+                ],
+                "grade": "intermediate",
+                "type": "create",
+                "cast_duration": 24,
+                "soul_cost": 28,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Conjures a blade of blood energy and unleashes a ranged slash attack against the target"
+            }
+        }
+    }
+}

@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:tentacle_area_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_curse",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "tentacle_area",
+                "name": "Tentacle Area",
+                "path": "textures/ui/magic_list/tentacle_area",
+                "attribute": [
+                    "transmutation",
+                    "dark"
+                ],
+                "grade": "advance",
+                "type": "curse",
+                "cast_duration": 28,
+                "soul_cost": 36,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Summons a area of grasping tentacles from the ground that inflict damage over 6 seconds"
+            }
+        }
+    }
+}

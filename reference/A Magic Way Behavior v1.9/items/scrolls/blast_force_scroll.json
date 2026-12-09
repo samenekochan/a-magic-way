@@ -1,0 +1,39 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:blast_force_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "blast_force",
+                "name": "Blast Force",
+                "path": "textures/ui/magic_list/blast_force",
+                "attribute": [
+                    "transmutation",
+                    "destruction",
+                    "light",
+                    "void"
+                ],
+                "grade": "expert",
+                "type": "create",
+                "cast_duration": 44,
+                "soul_cost": 53,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Unleashes a raw blast of force energy in a direction damaging entities and destroying blocks in its path"
+            }
+        }
+    }
+}

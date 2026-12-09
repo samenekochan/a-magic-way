@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:water_pudding_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "water_pudding",
+                "name": "Water Pudding",
+                "path": "textures/ui/magic_list/water_pudding",
+                "attribute": [
+                    "transmutation",
+                    "water"
+                ],
+                "grade": "intermediate",
+                "type": "create",
+                "cast_duration": 8,
+                "soul_cost": 16,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Creates a blob of resilient water that acts as a bouncy surface preventing fall damage and launching entities upward"
+            }
+        }
+    }
+}

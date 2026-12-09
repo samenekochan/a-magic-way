@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:scorching_ash_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_action",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "scorching_ash",
+                "name": "Scorching Ash",
+                "path": "textures/ui/magic_list/scorching_ash",
+                "attribute": [
+                    "manipulation",
+                    "fire",
+                    "wind"
+                ],
+                "grade": "intermediate",
+                "type": "action",
+                "cast_duration": 24,
+                "soul_cost": 36,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Ignites the air around the targeted entity scorching both the target and those nearby"
+            }
+        }
+    }
+}

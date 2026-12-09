@@ -1,0 +1,25 @@
+{
+"format_version": "1.16.100",
+	"minecraft:recipe_shaped": {
+		"description": {
+		  "identifier": "amw:wizard_ring"
+		},
+		"tags": [ "crafting_table" ],
+		"pattern": [
+			"YX ",
+			"X X",
+			" X "
+		],
+		"key": {
+			"X": {
+				"item": "minecraft:iron_ingot"
+			},
+			"Y": {
+				"item": "amw:magic_essence"
+			}
+		},
+		"result": {
+			"item": "amw:wizard_ring"
+		}
+	}
+}

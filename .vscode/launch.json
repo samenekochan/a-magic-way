@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "runClient",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "./gradlew runClient",
+            "windows": {
+                "command": ".\\gradlew.bat runClient"
+            },
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

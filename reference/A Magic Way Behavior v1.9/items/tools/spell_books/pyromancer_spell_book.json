@@ -1,0 +1,58 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:pyromancer_spell_book",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "pyromancer_spell_book",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/pyromancer_spell_book",
+                "name": "Pyromancer Spell Book",
+                "max_spell": 7,
+                "compatible_attributes": [
+                    "fire"
+                ],
+                "incompatible_attributes": [],
+                "compatible_types": [
+                    "action",
+                    "curse",
+                    "create",
+                    "enchance",
+                    "summon",
+                    "combat"
+                ],
+                "grade": [
+                    0,
+                    3
+                ]
+            },
+            "magic:attribute": {
+                "points": 40,
+                "predefine_attributes": {
+                    "soul_capacity": 25,
+                    "fire_magic": 2
+                }
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:alchemist_journal_part_2",
+                    "amw:naturalist_guidance",
+                    "amw:wizard_knowledge_volume_2",
+                    "amw:grimore"
+                ],
+                "cost": 27
+            }
+        }
+    }
+}

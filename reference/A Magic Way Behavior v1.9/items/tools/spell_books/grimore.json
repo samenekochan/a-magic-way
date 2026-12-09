@@ -1,0 +1,65 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:grimore",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "grimore",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/grimore",
+                "name": "Grimore",
+                "max_spell": 5,
+                "compatible_attributes": [
+                    "creation",
+                    "restoration",
+                    "conjuration",
+                    "destruction",
+                    "transmutation",
+                    "manipulation",
+                    "nature",
+                    "fire",
+                    "void",
+                    "dark",
+                    "light",
+                    "ice",
+                    "thunder",
+                    "water"
+                ],
+                "compatible_types": [
+                    "action",
+                    "curse",
+                    "create",
+                    "enchance",
+                    "summon",
+                    "combat"
+                ],
+                "incompatible_attributes": [],
+                "grade": [
+                    0,
+                    3
+                ]
+            },
+            "magic:attribute": {
+                "points": 20,
+                "predefine_attributes": {}
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:magic_research_book"
+                ],
+                "cost": 19
+            }
+        }
+    }
+}

@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:wind_blows_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_action",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "wind_blows",
+                "name": "Wind Blows",
+                "path": "textures/ui/magic_list/wind_blows",
+                "attribute": [
+                    "transmutation",
+                    "conjuration",
+                    "wind"
+                ],
+                "grade": "basic",
+                "type": "action",
+                "cast_duration": 6,
+                "soul_cost": 8,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Unleashes a powerful gust of wind that launches both the caster and any targeted entity into the air"
+            }
+        }
+    }
+}

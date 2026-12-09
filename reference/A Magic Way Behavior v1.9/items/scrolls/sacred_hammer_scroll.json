@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:sacred_hammer_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_summon",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "sacred_hammer",
+                "name": "Sacred Hammer",
+                "path": "textures/ui/magic_list/sacred_hammer",
+                "attribute": [
+                    "conjuration",
+                    "creation",
+                    "thunder"
+                ],
+                "grade": "advance",
+                "type": "summon",
+                "cast_duration": 35,
+                "soul_cost": 31,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Summons the mighty Mjolnir beside the caster for 30 seconds. It can be commanded to strike distant targets with lightning"
+            }
+        }
+    }
+}

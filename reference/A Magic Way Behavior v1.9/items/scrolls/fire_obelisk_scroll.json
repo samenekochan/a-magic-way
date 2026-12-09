@@ -1,0 +1,37 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:fire_obelisk_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "fire_obelisk",
+                "name": "Fire Obelisk",
+                "path": "textures/ui/magic_list/fire_obelisk",
+                "attribute": [
+                    "creation",
+                    "fire"
+                ],
+                "grade": "intermediate",
+                "type": "create",
+                "cast_duration": 10,
+                "soul_cost": 16,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Summons a pillar of fire at the target location which continuously damages creatures in its vicinity"
+            }
+        }
+    }
+}

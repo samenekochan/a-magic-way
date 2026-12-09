@@ -1,0 +1,38 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:atomic_destruction_scroll",
+            "menu_category": {
+                "category": "items",
+                "group": "minecraft:itemGroup.name.scroll"
+            }
+        },
+        "components": {
+            "minecraft:icon": "scroll_create",
+            "minecraft:tags": {
+                "tags": [
+                    "amw:item_scroll_magic"
+                ]
+            },
+            "minecraft:max_stack_size": 1,
+            "magic:spell": {
+                "identifier": "atomic_destruction",
+                "name": "Atomic Destruction",
+                "path": "textures/ui/magic_list/atomic_destruction",
+                "attribute": [
+                    "creation",
+                    "void",
+                    "destruction"
+                ],
+                "grade": "master",
+                "type": "create",
+                "cast_duration": 65,
+                "soul_cost": 86,
+                "incompatible_attributes_multiplier": 0.8,
+                "compatible_attributes_multiplier": 1,
+                "description": "Fires a projectile that creates a devastating magical explosion upon impact with the ground"
+            }
+        }
+    }
+}

@@ -1,0 +1,59 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:book_of_dharma",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "book_of_dharma",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/book_of_dharma",
+                "name": "Book of Dharma",
+                "max_spell": 6,
+                "compatible_attributes": [
+                    "creation",
+                    "restoration",
+                    "conjuration"
+                ],
+                "incompatible_attributes": [
+                    "destruction",
+                    "dark",
+                    "transmutation"
+                ],
+                "compatible_types": [
+                    "action",
+                    "create",
+                    "enchance",
+                    "summon",
+                    "combat"
+                ],
+                "grade": [
+                    0,
+                    3
+                ]
+            },
+            "magic:attribute": {
+                "points": 20,
+                "predefine_attributes": {
+                    "light_magic": 1
+                }
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:magic_research_book"
+                ],
+                "cost": 19
+            }
+        }
+    }
+}

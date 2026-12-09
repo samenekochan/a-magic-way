@@ -1,0 +1,58 @@
+{
+    "format_version": "1.21.90",
+    "minecraft:item": {
+        "description": {
+            "identifier": "amw:holy_book",
+            "menu_category": {
+                "category": "equipment",
+                "group": "minecraft:itemGroup.name.spell_book"
+            }
+        },
+        "components": {
+            "minecraft:icon": "holy_book",
+            "minecraft:allow_off_hand": true,
+            "minecraft:should_despawn": false,
+            "minecraft:max_stack_size": 1,
+            "minecraft:wearable": {
+                "slot": "slot.weapon.offhand"
+            },
+            "magic:spellbook": {
+                "path": "textures/items/spell_book/holy_book",
+                "name": "Holy Book",
+                "max_spell": 9,
+                "compatible_attributes": [
+                    "restoration",
+                    "light"
+                ],
+                "incompatible_attributes": [
+                    "destruction",
+                    "dark",
+                    "void"
+                ],
+                "compatible_types": [
+                    "enchance",
+                    "create",
+                    "summon"
+                ],
+                "grade": [
+                    0,
+                    4
+                ]
+            },
+            "magic:attribute": {
+                "points": 20,
+                "predefine_attributes": {
+                    "soul_capacity": 15,
+                    "light_magic": 2
+                }
+            },
+            "magic:reinforcement_recipe": {
+                "from": [
+                    "amw:book_of_dharma",
+                    "amw:grimore"
+                ],
+                "cost": 25
+            }
+        }
+    }
+}
