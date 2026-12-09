@@ -1,0 +1,16 @@
+{
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:blue_ice"
+                        },
+                        {
+                            "item":  "amw:magic_essence"
+                        }
+                    ],
+    "result":  {
+                   "id":  "amw:ice_magic_essence",
+                   "count":  6
+               }
+}

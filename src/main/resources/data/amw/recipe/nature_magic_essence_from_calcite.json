@@ -1,0 +1,16 @@
+{
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:calcite"
+                        },
+                        {
+                            "item":  "amw:magic_essence"
+                        }
+                    ],
+    "result":  {
+                   "id":  "amw:nature_magic_essence",
+                   "count":  7
+               }
+}

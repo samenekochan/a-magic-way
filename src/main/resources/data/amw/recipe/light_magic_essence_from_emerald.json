@@ -1,0 +1,16 @@
+{
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:emerald"
+                        },
+                        {
+                            "item":  "amw:magic_essence"
+                        }
+                    ],
+    "result":  {
+                   "id":  "amw:light_magic_essence",
+                   "count":  2
+               }
+}

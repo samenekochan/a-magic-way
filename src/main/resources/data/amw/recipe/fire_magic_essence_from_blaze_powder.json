@@ -1,0 +1,16 @@
+{
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:blaze_powder"
+                        },
+                        {
+                            "item":  "amw:magic_essence"
+                        }
+                    ],
+    "result":  {
+                   "id":  "amw:fire_magic_essence",
+                   "count":  1
+               }
+}

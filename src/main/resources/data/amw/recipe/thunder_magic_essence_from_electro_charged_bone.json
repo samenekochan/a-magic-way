@@ -1,0 +1,16 @@
+{
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "amw:electro_charged_bone"
+                        },
+                        {
+                            "item":  "amw:magic_essence"
+                        }
+                    ],
+    "result":  {
+                   "id":  "amw:thunder_magic_essence",
+                   "count":  4
+               }
+}

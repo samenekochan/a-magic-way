@@ -1,0 +1,34 @@
+{
+    "parent":  "minecraft:recipes/root",
+    "criteria":  {
+                     "has_material":  {
+                                          "trigger":  "minecraft:inventory_changed",
+                                          "conditions":  {
+                                                             "items":  [
+                                                                           {
+                                                                               "items":  [
+                                                                                             "amw:magic_essence"
+                                                                                         ]
+                                                                           }
+                                                                       ]
+                                                         }
+                                      },
+                     "has_the_recipe":  {
+                                            "trigger":  "minecraft:recipe_unlocked",
+                                            "conditions":  {
+                                                               "recipe":  "amw:water_magic_essence_from_prismarine"
+                                                           }
+                                        }
+                 },
+    "requirements":  [
+                         [
+                             "has_material",
+                             "has_the_recipe"
+                         ]
+                     ],
+    "rewards":  {
+                    "recipes":  [
+                                    "amw:water_magic_essence_from_prismarine"
+                                ]
+                }
+}
