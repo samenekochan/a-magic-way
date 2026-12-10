@@ -1,5 +1,13 @@
 {
     "java.settings.url": ".vscode/java.prefs",
+    "java.format.settings.url": ".vscode/java-formatter.xml",
+    "java.format.settings.profile": "AMW",
+    "[java]": {
+        "editor.defaultFormatter": "redhat.java",
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false
+    },
     "java.configuration.updateBuildConfiguration": "interactive",
     "java.compile.nullAnalysis.mode": "interactive"
 }
