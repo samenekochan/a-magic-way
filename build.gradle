@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'eclipse'
-    id 'net.neoforged.gradle.userdev' version '7.1.38'
+    id 'net.neoforged.gradle.userdev' version '7.1.39'
 }
 
 tasks.named('wrapper', Wrapper).configure {
@@ -44,7 +44,15 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    mavenCentral()
+    maven {
+        name = 'RedlanceMinecraft'
+        url = uri('https://repo.redlance.org/public')
+        content {
+            includeGroupByRegex 'com\\.zigythebird.*'
+            includeGroupByRegex 'org\\.redlance.*'
+        }
+    }
 }
 
 base {
@@ -111,6 +119,10 @@ runs {
 // "optional", meaning it will not be pulled by dependents of this mod.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    palClientMod {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 dependencies {
@@ -121,6 +133,10 @@ dependencies {
     // And its provides the option to then use net.minecraft as the group, and one of; client, server or joined as the module name, plus the game version as version.
     // For all intends and purposes: You can treat this dependency as if it is a normal library you would use.
     implementation "net.neoforged:neoforge:${neo_version}"
+    // Animation classes are client-only. Keep PAL out of dedicated server runs.
+    compileOnly "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
+    compileOnly "com.zigythebird.playeranim:PlayerAnimationLibCore:${pal_version}"
+    palClientMod "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
@@ -143,6 +159,16 @@ dependencies {
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
+}
+
+// Prepare the standalone PAL mod only for client runs. Copy preserves other development mods.
+def prepareClientAnimationLibrary = tasks.register('prepareClientAnimationLibrary', Copy) {
+    from(configurations.palClientMod)
+    into(layout.projectDirectory.dir('run/client/mods'))
+}
+
+tasks.matching { it.name == 'runClient' }.configureEach {
+    dependsOn(prepareClientAnimationLibrary)
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

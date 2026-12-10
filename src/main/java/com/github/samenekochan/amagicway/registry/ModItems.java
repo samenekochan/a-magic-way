@@ -71,8 +71,12 @@ public class ModItems {
     // #anchor ItemMap : Creative Tabs
     private static final Map<ResourceKey<CreativeModeTab>, List<DeferredItem<Item>>> TAB_ITEMS = Map.of(
         CreativeModeTabs.INGREDIENTS,
-        Stream.concat(Stream.concat(MAGIC_ESSENCES.stream(), BONES.stream()),
-            Stream.of(INFUSED_ELECTRO_BOTTLE)).toList());
+        Stream.concat(
+            Stream.concat(MAGIC_ESSENCES.stream(), BONES.stream()),
+            Stream.of(INFUSED_ELECTRO_BOTTLE)).toList(),
+        CreativeModeTabs.COMBAT,
+        Stream.concat(
+            Stream.of(WAND), Stream.of(STAFF)).toList());
 
     // #endregion
 
