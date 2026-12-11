@@ -2,9 +2,12 @@
 **NOTE:**
 - This project uses AI<br>
 It's because I'm only one person, beside that, I don't really know how to write java, and I really want it to be perfect.<br>
-I'll rewrite this mod after I learned java and really make it mine work.
+I'll rewrite this mod after I learned java and really make it mine work.<br>
+I do read code, i view everything AI wrote, and i also write some
 
 Currently, this project focuses on the NeoForge 1.21.1 version.
+
+
 
 ~~**-**~~ Ignore everything below. ~~**-**~~
 
