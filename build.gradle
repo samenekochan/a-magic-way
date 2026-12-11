@@ -29,6 +29,19 @@ def generateModConstants = tasks.register('generateModConstants', Sync) {
 
 sourceSets.main.java.srcDir(generateModConstants)
 
+// Integration tests load only in the dedicated GameTest run, never in the published mod.
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestCompileOnly.extendsFrom compileOnly
+    gameTestRuntimeOnly.extendsFrom runtimeOnly
+}
+
 // VS Code's Java importer uses Buildship; generate constants before it reads sources.
 eclipse {
     synchronizationTasks generateModConstants
@@ -62,7 +75,9 @@ base {
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-//minecraft.accessTransformers.file rootProject.file('src/main/resources/META-INF/accesstransformer.cfg')
+accessTransformers {
+    file 'src/main/resources/META-INF/accesstransformer.cfg'
+}
 //minecraft.accessTransformers.entry public net.minecraft.client.Minecraft textureManager # textureManager
 
 // Default run configurations.
@@ -102,6 +117,7 @@ runs {
     // The gametest system is also enabled by default for other run configs under the /test command.
     gameTestServer {
         systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        modSource project.sourceSets.gameTest
     }
 
     data {

@@ -1,0 +1,6 @@
+{
+    "parent": "minecraft:item/generated",
+    "textures": {
+        "layer0": "amagicway:item/spell_book/wicked_book"
+    }
+}
