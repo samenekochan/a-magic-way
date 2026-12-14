@@ -8,6 +8,7 @@
         "editor.insertSpaces": true,
         "editor.detectIndentation": false
     },
-    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.import.gradle.offline.enabled": true,
     "java.compile.nullAnalysis.mode": "interactive"
 }
