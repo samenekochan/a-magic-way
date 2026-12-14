@@ -1,7 +1,10 @@
 package com.github.samenekochan.amagicway.mixin;
 
 import com.github.samenekochan.amagicway.item.CastingWeaponUse;
+import com.github.samenekochan.amagicway.spell.CastingService;
+import com.github.samenekochan.amagicway.spell.SpellSwapMenu;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,7 +29,16 @@ public abstract class CastingWeaponStackMixin {
         if (hand != null) {
             ItemStack stack = (ItemStack) (Object) this;
             if (CastingWeaponUse.canUse(stack)) {
+                // Sneak-use is reserved for spell selection, not a casting animation.
+                if (player.isShiftKeyDown()) {
+                    SpellSwapMenu.use(player, hand);
+                    callback.setReturnValue(InteractionResultHolder.consume(stack));
+                    return;
+                }
                 player.startUsingItem(hand);
+                if (player instanceof ServerPlayer serverPlayer) {
+                    CastingService.start(serverPlayer, hand, stack);
+                }
                 callback.setReturnValue(InteractionResultHolder.consume(stack));
             }
         }
@@ -58,7 +70,11 @@ public abstract class CastingWeaponStackMixin {
 
     @Inject(method = "releaseUsing", at = @At("HEAD"), cancellable = true)
     private void amw$release(Level level, LivingEntity entity, int timeLeft, CallbackInfo callback) {
-        if (CastingWeaponUse.canUse((ItemStack) (Object) this)) {
+        ItemStack stack = (ItemStack) (Object) this;
+        if (CastingWeaponUse.canUse(stack)) {
+            if (entity instanceof ServerPlayer player) {
+                CastingService.release(player, stack);
+            }
             callback.cancel();
         }
     }

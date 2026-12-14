@@ -1,0 +1,574 @@
+{
+    "amw:none": {
+        "name": "None",
+        "icon": "amagicway:textures/ui/magic_list/none.png"
+    },
+    "amw:soul_devour": {
+        "name": "Soul Devour",
+        "icon": "amagicway:textures/ui/magic_list/soul_devour.png"
+    },
+    "amw:thunder_step": {
+        "name": "Thunder Step",
+        "icon": "amagicway:textures/ui/magic_list/thunder_step.png"
+    },
+    "amw:blazing_trail": {
+        "name": "Blazing Trail",
+        "icon": "amagicway:textures/ui/magic_list/blazing_trail.png"
+    },
+    "amw:dirt_wall": {
+        "name": "Dirt Wall",
+        "icon": "amagicway:textures/ui/magic_list/dirt_wall.png"
+    },
+    "amw:absolute_area": {
+        "name": "Absolute Area",
+        "icon": "amagicway:textures/ui/magic_list/absolute_area.png"
+    },
+    "amw:fire_obelisk": {
+        "name": "Fire Obelisk",
+        "icon": "amagicway:textures/ui/magic_list/fire_obelisk.png"
+    },
+    "amw:fire_obelisk_area": {
+        "name": "Fire Obelisk Area",
+        "icon": "amagicway:textures/ui/magic_list/fire_obelisk_area.png"
+    },
+    "amw:decoy_obelisk": {
+        "name": "Decoy Obelisk",
+        "icon": "amagicway:textures/ui/magic_list/decoy_obelisk.png"
+    },
+    "amw:levitate": {
+        "name": "Levitate",
+        "icon": "amagicway:textures/ui/magic_list/levitate.png"
+    },
+    "amw:water_fountain": {
+        "name": "Water Fountain",
+        "icon": "amagicway:textures/ui/magic_list/water_fountain.png"
+    },
+    "amw:aero_walk": {
+        "name": "Aero Walk",
+        "icon": "amagicway:textures/ui/magic_list/aero_walk.png"
+    },
+    "amw:explosion": {
+        "name": "Explosion",
+        "icon": "amagicway:textures/ui/magic_list/explosion.png"
+    },
+    "amw:devine_judgement": {
+        "name": "Devine Judgement",
+        "icon": "amagicway:textures/ui/magic_list/devine_judgement.png"
+    },
+    "amw:sonic_boom": {
+        "name": "Sonic Boom",
+        "icon": "amagicway:textures/ui/magic_list/sonic_boom.png"
+    },
+    "amw:mutation_vines": {
+        "name": "Mutation Vines",
+        "icon": "amagicway:textures/ui/magic_list/mutation_vines.png"
+    },
+    "amw:recall": {
+        "name": "Recall",
+        "icon": "amagicway:textures/ui/magic_list/recall.png"
+    },
+    "amw:self_healing": {
+        "name": "Self Healing",
+        "icon": "amagicway:textures/ui/magic_list/heals.png"
+    },
+    "amw:devine_healing": {
+        "name": "Devine Healing",
+        "icon": "amagicway:textures/ui/magic_list/devine_healing.png"
+    },
+    "amw:aegis": {
+        "name": "Aegis",
+        "icon": "amagicway:textures/ui/magic_list/aegis.png"
+    },
+    "amw:magic_lasso": {
+        "name": "Magic Lasso",
+        "icon": "amagicway:textures/ui/magic_list/magic_lasso.png"
+    },
+    "amw:magnetism": {
+        "name": "Magnetism",
+        "icon": "amagicway:textures/ui/magic_list/magnetism.png"
+    },
+    "amw:soul_detection": {
+        "name": "Soul Detection",
+        "icon": "amagicway:textures/ui/magic_list/soul_detection.png"
+    },
+    "amw:book_of_healing": {
+        "name": "Book Of Healing",
+        "icon": "amagicway:textures/ui/magic_list/book_of_healing.png"
+    },
+    "amw:blood_drain": {
+        "name": "Blood Drain",
+        "icon": "amagicway:textures/ui/magic_list/blood_drain.png"
+    },
+    "amw:thundering": {
+        "name": "Thundering",
+        "icon": "amagicway:textures/ui/magic_list/thundering.png"
+    },
+    "amw:cumulonimbus": {
+        "name": "Cumulonimbus",
+        "icon": "amagicway:textures/ui/magic_list/cumulonimbus.png"
+    },
+    "amw:turn_undead": {
+        "name": "Turn Undead",
+        "icon": "amagicway:textures/ui/magic_list/turn_undead.png"
+    },
+    "amw:magic_shield": {
+        "name": "Magic Shield",
+        "icon": "amagicway:textures/ui/magic_list/magic_shield.png"
+    },
+    "amw:area_heals": {
+        "name": "Area Heals",
+        "icon": "amagicway:textures/ui/magic_list/area_heals.png"
+    },
+    "amw:healing_totem": {
+        "name": "Healing Totem",
+        "icon": "amagicway:textures/ui/magic_list/healing_totem.png"
+    },
+    "amw:lava_land": {
+        "name": "Lava Land",
+        "icon": "amagicway:textures/ui/magic_list/lava_land.png"
+    },
+    "amw:purify": {
+        "name": "Purify",
+        "icon": "amagicway:textures/ui/magic_list/purify.png"
+    },
+    "amw:self_rewind": {
+        "name": "Self Rewind",
+        "icon": "amagicway:textures/ui/magic_list/self_rewind.png"
+    },
+    "amw:flight": {
+        "name": "Flight",
+        "icon": "amagicway:textures/ui/magic_list/flight.png"
+    },
+    "amw:astral_mount": {
+        "name": "Astral Mount",
+        "icon": "amagicway:textures/ui/magic_list/astral_mount.png"
+    },
+    "amw:blessing": {
+        "name": "Blessing",
+        "icon": "amagicway:textures/ui/magic_list/blessing.png"
+    },
+    "amw:burning_wall": {
+        "name": "Burning Wall",
+        "icon": "amagicway:textures/ui/magic_list/burning_wall.png"
+    },
+    "amw:devine_ascension": {
+        "name": "Devine Ascension",
+        "icon": "amagicway:textures/ui/magic_list/devine_ascension.png"
+    },
+    "amw:dragon_breath": {
+        "name": "Dragon Breath",
+        "icon": "amagicway:textures/ui/magic_list/dragon_breath.png"
+    },
+    "amw:fire_breath": {
+        "name": "Fire Breath",
+        "icon": "amagicway:textures/ui/magic_list/fire_breath.png"
+    },
+    "amw:machine_gun_arrow": {
+        "name": "Machine Gun Arrow",
+        "icon": "amagicway:textures/ui/magic_list/machine_gun_arrow.png"
+    },
+    "amw:air_vortex": {
+        "name": "Air Vortex",
+        "icon": "amagicway:textures/ui/magic_list/air_vortex.png"
+    },
+    "amw:wind_barrier": {
+        "name": "Wind Barrier",
+        "icon": "amagicway:textures/ui/magic_list/wind_barrier.png"
+    },
+    "amw:invisible_bridge": {
+        "name": "Invisible Bridge",
+        "icon": "amagicway:textures/ui/magic_list/invisible_bridge.png"
+    },
+    "amw:spider_climb": {
+        "name": "Spider Climb",
+        "icon": "amagicway:textures/ui/magic_list/spider_climb.png"
+    },
+    "amw:enchance_vegetation": {
+        "name": "Enchance Vegetation",
+        "icon": "amagicway:textures/ui/magic_list/enchance_vegetation.png"
+    },
+    "amw:snowball_burst": {
+        "name": "Snowball Burst",
+        "icon": "amagicway:textures/ui/magic_list/snowball_burst.png"
+    },
+    "amw:light_source": {
+        "name": "Light Source",
+        "icon": "amagicway:textures/ui/magic_list/light_source.png"
+    },
+    "amw:illuminate": {
+        "name": "Illuminate",
+        "icon": "amagicway:textures/ui/magic_list/illuminate.png"
+    },
+    "amw:bubble_rush": {
+        "name": "Bubble Rush",
+        "icon": "amagicway:textures/ui/magic_list/bubble_rush.png"
+    },
+    "amw:throwing_ancor": {
+        "name": "Throwing Ancor",
+        "icon": "amagicway:textures/ui/magic_list/throwing_ancor.png"
+    },
+    "amw:charged_ancor": {
+        "name": "Charged Ancor",
+        "icon": "amagicway:textures/ui/magic_list/charged_ancor.png"
+    },
+    "amw:ice_branch": {
+        "name": "Ice Branch",
+        "icon": "amagicway:textures/ui/magic_list/ice_branch.png"
+    },
+    "amw:ice_shard": {
+        "name": "Ice Shard",
+        "icon": "amagicway:textures/ui/magic_list/ice_shard.png"
+    },
+    "amw:shepherd": {
+        "name": "Shepherd",
+        "icon": "amagicway:textures/ui/magic_list/shepherd.png"
+    },
+    "amw:undead_army": {
+        "name": "Undead Army",
+        "icon": "amagicway:textures/ui/magic_list/undead_army.png"
+    },
+    "amw:skull_army": {
+        "name": "Skull Army",
+        "icon": "amagicway:textures/ui/magic_list/skull_army.png"
+    },
+    "amw:vex_army": {
+        "name": "Vex Army",
+        "icon": "amagicway:textures/ui/magic_list/vex_army.png"
+    },
+    "amw:dimensional_stash": {
+        "name": "Dimensional Stash",
+        "icon": "amagicway:textures/ui/magic_list/dimensional_stash.png"
+    },
+    "amw:bees_army": {
+        "name": "Bees Army",
+        "icon": "amagicway:textures/ui/magic_list/bees_army.png"
+    },
+    "amw:zombie_servant": {
+        "name": "Zombie Servant",
+        "icon": "amagicway:textures/ui/magic_list/zombie_servant.png"
+    },
+    "amw:iron_golem_guard": {
+        "name": "Iron Golem Guard",
+        "icon": "amagicway:textures/ui/magic_list/iron_golem_guard.png"
+    },
+    "amw:skeleton_servant": {
+        "name": "Skeleton Servant",
+        "icon": "amagicway:textures/ui/magic_list/skeleton_servant.png"
+    },
+    "amw:ice_sculpture": {
+        "name": "Ice Sculpture",
+        "icon": "amagicway:textures/ui/magic_list/ice_sculpture.png"
+    },
+    "amw:light_judgement": {
+        "name": "Light Judgement",
+        "icon": "amagicway:textures/ui/magic_list/light_judgement.png"
+    },
+    "amw:entangled": {
+        "name": "Entangled",
+        "icon": "amagicway:textures/ui/magic_list/entangled.png"
+    },
+    "amw:possesion": {
+        "name": "Possesion",
+        "icon": "amagicway:textures/ui/magic_list/possesion.png"
+    },
+    "amw:telekenesis": {
+        "name": "Telekenesis",
+        "icon": "amagicway:textures/ui/magic_list/telekenesis.png"
+    },
+    "amw:atomic_hole": {
+        "name": "Atomic Hole",
+        "icon": "amagicway:textures/ui/magic_list/atomic_hole.png"
+    },
+    "amw:atomic_destruction": {
+        "name": "Atomic Destruction",
+        "icon": "amagicway:textures/ui/magic_list/atomic_destruction.png"
+    },
+    "amw:fireball": {
+        "name": "Fireball",
+        "icon": "amagicway:textures/ui/magic_list/fireball.png"
+    },
+    "amw:wind_charge": {
+        "name": "Wind Charge",
+        "icon": "amagicway:textures/ui/magic_list/wind_charge.png"
+    },
+    "amw:water_bomb": {
+        "name": "Water Bomb",
+        "icon": "amagicway:textures/ui/magic_list/water_bomb.png"
+    },
+    "amw:ice_bounce": {
+        "name": "Ice Bounce",
+        "icon": "amagicway:textures/ui/magic_list/ice_bounce.png"
+    },
+    "amw:icicle": {
+        "name": "Icicle",
+        "icon": "amagicway:textures/ui/magic_list/icicle.png"
+    },
+    "amw:icicle_bomb": {
+        "name": "Icicle Bomb",
+        "icon": "amagicway:textures/ui/magic_list/icicle_bomb.png"
+    },
+    "amw:burning_heals": {
+        "name": "Burning Heals",
+        "icon": "amagicway:textures/ui/magic_list/burning_heals.png"
+    },
+    "amw:fireflies_soul": {
+        "name": "Fireflies Soul",
+        "icon": "amagicway:textures/ui/magic_list/fireflies_soul.png"
+    },
+    "amw:fire_bullet": {
+        "name": "Fire Bullet",
+        "icon": "amagicway:textures/ui/magic_list/fire_bullet.png"
+    },
+    "amw:snowflake": {
+        "name": "Snowflake",
+        "icon": "amagicway:textures/ui/magic_list/snowflake.png"
+    },
+    "amw:bubble_trap": {
+        "name": "Bubble Trap",
+        "icon": "amagicway:textures/ui/magic_list/bubble_trap.png"
+    },
+    "amw:water_pudding": {
+        "name": "Water Pudding",
+        "icon": "amagicway:textures/ui/magic_list/water_pudding.png"
+    },
+    "amw:toxic_flood": {
+        "name": "Toxic Flood",
+        "icon": "amagicway:textures/ui/magic_list/toxic_flood.png"
+    },
+    "amw:toxic_step": {
+        "name": "Toxic Step",
+        "icon": "amagicway:textures/ui/magic_list/toxic_step.png"
+    },
+    "amw:blood_pool": {
+        "name": "Blood Pool",
+        "icon": "amagicway:textures/ui/magic_list/blood_pool.png"
+    },
+    "amw:tentacle_area": {
+        "name": "Tentacle Area",
+        "icon": "amagicway:textures/ui/magic_list/tentacle_area.png"
+    },
+    "amw:tentacle": {
+        "name": "Tentacle",
+        "icon": "amagicway:textures/ui/magic_list/tentacle.png"
+    },
+    "amw:leviathan_aura": {
+        "name": "Leviathan Aura",
+        "icon": "amagicway:textures/ui/magic_list/leviathan_aura.png"
+    },
+    "amw:multiple_fire_bullet": {
+        "name": "Multiple Fire Bullet",
+        "icon": "amagicway:textures/ui/magic_list/multiple_fire_bullet.png"
+    },
+    "amw:void_swarm": {
+        "name": "Void Swarm",
+        "icon": "amagicway:textures/ui/magic_list/void_swarm.png"
+    },
+    "amw:arrow_burst": {
+        "name": "Arrow Burst",
+        "icon": "amagicway:textures/ui/magic_list/arrow_burst.png"
+    },
+    "amw:burst_of_light": {
+        "name": "Burst Of Light",
+        "icon": "amagicway:textures/ui/magic_list/burst_of_light.png"
+    },
+    "amw:meteor_rain": {
+        "name": "Meteor Rain",
+        "icon": "amagicway:textures/ui/magic_list/meteor_rain.png"
+    },
+    "amw:scorch": {
+        "name": "Scorch",
+        "icon": "amagicway:textures/ui/magic_list/scorch.png"
+    },
+    "amw:lightning_bolt": {
+        "name": "Lightning Bolt",
+        "icon": "amagicway:textures/ui/magic_list/lightning_bolt.png"
+    },
+    "amw:sacred_hammer": {
+        "name": "Sacred Hammer",
+        "icon": "amagicway:textures/ui/magic_list/sacred_hammer.png"
+    },
+    "amw:thunder_streak": {
+        "name": "Thunder Streak",
+        "icon": "amagicway:textures/ui/magic_list/thunder_streak.png"
+    },
+    "amw:evoker_fang": {
+        "name": "Evoker Fang",
+        "icon": "amagicway:textures/ui/magic_list/evoker_fang.png"
+    },
+    "amw:fang_aura": {
+        "name": "Fang Aura",
+        "icon": "amagicway:textures/ui/magic_list/fang_aura.png"
+    },
+    "amw:greater_evoker_fang": {
+        "name": "Greater Evoker Fang",
+        "icon": "amagicway:textures/ui/magic_list/greater_evoker_fang.png"
+    },
+    "amw:fang_buffer": {
+        "name": "Fang Buffer",
+        "icon": "amagicway:textures/ui/magic_list/fang_buffer.png"
+    },
+    "amw:wind_blows": {
+        "name": "Wind Blows",
+        "icon": "amagicway:textures/ui/magic_list/wind_blows.png"
+    },
+    "amw:wind_projectile": {
+        "name": "Wind Projectile",
+        "icon": "amagicway:textures/ui/magic_list/wind_projectile.png"
+    },
+    "amw:orb_of_thunder": {
+        "name": "Orb Of Thunder",
+        "icon": "amagicway:textures/ui/magic_list/thunder_orb.png"
+    },
+    "amw:blast_force": {
+        "name": "Blast Force",
+        "icon": "amagicway:textures/ui/magic_list/blast_force.png"
+    },
+    "amw:frostbite": {
+        "name": "Frostbite",
+        "icon": "amagicway:textures/ui/magic_list/frostbite.png"
+    },
+    "amw:blink": {
+        "name": "Blink",
+        "icon": "amagicway:textures/ui/magic_list/blink.png"
+    },
+    "amw:swap_teleportation": {
+        "name": "Swap Teleportation",
+        "icon": "amagicway:textures/ui/magic_list/swap_teleportation.png"
+    },
+    "amw:alternate_damage": {
+        "name": "Alternate Damage",
+        "icon": "amagicway:textures/ui/magic_list/alternate_damage.png"
+    },
+    "amw:teleport": {
+        "name": "Teleport",
+        "icon": "amagicway:textures/ui/magic_list/teleport.png"
+    },
+    "amw:warp": {
+        "name": "Warp",
+        "icon": "amagicway:textures/ui/magic_list/warp.png"
+    },
+    "amw:chaining_tnt": {
+        "name": "Chaining TNT",
+        "icon": "amagicway:textures/ui/magic_list/chaining_tnt.png"
+    },
+    "amw:exploding_tnt": {
+        "name": "Exploding TNT",
+        "icon": "amagicway:textures/ui/magic_list/exploding_tnt.png"
+    },
+    "amw:convert_soul": {
+        "name": "Convert Soul",
+        "icon": "amagicway:textures/ui/magic_list/convert_soul.png"
+    },
+    "amw:light_beam": {
+        "name": "Light Beam",
+        "icon": "amagicway:textures/ui/magic_list/light_beam.png"
+    },
+    "amw:poltergeist": {
+        "name": "Poltergeist",
+        "icon": "amagicway:textures/ui/magic_list/poltergeist.png"
+    },
+    "amw:tornado": {
+        "name": "Tornado",
+        "icon": "amagicway:textures/ui/magic_list/tornado.png"
+    },
+    "amw:thundering_arrow": {
+        "name": "Thundering Arrow",
+        "icon": "amagicway:textures/ui/magic_list/thundering_arrow.png"
+    },
+    "amw:ice_glace": {
+        "name": "Ice Glace",
+        "icon": "amagicway:textures/ui/magic_list/ice_glace.png"
+    },
+    "amw:gravity_pull_arrow": {
+        "name": "Gravity Pull Arrow",
+        "icon": "amagicway:textures/ui/magic_list/gravity_pull_arrow.png"
+    },
+    "amw:explosive_arrow": {
+        "name": "Explosive Arrow",
+        "icon": "amagicway:textures/ui/magic_list/explosive_arrow.png"
+    },
+    "amw:healing_arrow": {
+        "name": "Healing Arrow",
+        "icon": "amagicway:textures/ui/magic_list/healing_arrow.png"
+    },
+    "amw:gusting_arrow": {
+        "name": "Gusting Arrow",
+        "icon": "amagicway:textures/ui/magic_list/gusting_arrow.png"
+    },
+    "amw:scorching_shoot": {
+        "name": "Scorching Shoot",
+        "icon": "amagicway:textures/ui/magic_list/scorching_shoot.png"
+    },
+    "amw:armadillo_spinner": {
+        "name": "Armadillo Spinner",
+        "icon": "amagicway:textures/ui/magic_list/armadillo_spinner.png"
+    },
+    "amw:targeting_shoot": {
+        "name": "Targeting Shoot",
+        "icon": "amagicway:textures/ui/magic_list/targeting_shoot.png"
+    },
+    "amw:aqua_surfing": {
+        "name": "Aqua Surfing",
+        "icon": "amagicway:textures/ui/magic_list/aqua_surfing.png"
+    },
+    "amw:portals": {
+        "name": "Portals",
+        "icon": "amagicway:textures/ui/magic_list/portals.png"
+    },
+    "amw:wind_whirl": {
+        "name": "Wind Whirl",
+        "icon": "amagicway:textures/ui/magic_list/wind_whirl.png"
+    },
+    "amw:electrocute": {
+        "name": "Electrocute",
+        "icon": "amagicway:textures/ui/magic_list/electrocute.png"
+    },
+    "amw:gravity_pull_attack": {
+        "name": "Gravity Pull Attack",
+        "icon": "amagicway:textures/ui/magic_list/gravity_pull_attack.png"
+    },
+    "amw:magical_sword": {
+        "name": "Magical Sword",
+        "icon": "amagicway:textures/ui/magic_list/magical_sword.png"
+    },
+    "amw:burning_slash": {
+        "name": "Burning Slash",
+        "icon": "amagicway:textures/ui/magic_list/burning_slash.png"
+    },
+    "amw:chain_damage": {
+        "name": "Chain Damage",
+        "icon": "amagicway:textures/ui/magic_list/chain_damage.png"
+    },
+    "amw:poisonus_attack": {
+        "name": "Poisonus Attack",
+        "icon": "amagicway:textures/ui/magic_list/poisonus_attack.png"
+    },
+    "amw:provoke": {
+        "name": "Provoke",
+        "icon": "amagicway:textures/ui/magic_list/provoke.png"
+    },
+    "amw:blood_surge": {
+        "name": "Blood Surge",
+        "icon": "amagicway:textures/ui/magic_list/blood_surge.png"
+    },
+    "amw:blood_slash": {
+        "name": "Blood Slash",
+        "icon": "amagicway:textures/ui/magic_list/blood_slash.png"
+    },
+    "amw:scorching_ash": {
+        "name": "Scorching Ash",
+        "icon": "amagicway:textures/ui/magic_list/scorching_ash.png"
+    },
+    "amw:ricochet_trident": {
+        "name": "Ricochet Trident",
+        "icon": "amagicway:textures/ui/magic_list/ricochet_trident.png"
+    },
+    "amw:everlasting_jump": {
+        "name": "Everlasting Jump",
+        "icon": "amagicway:textures/ui/magic_list/everlasting_jump.png"
+    },
+    "amw:arrow_rain": {
+        "name": "Arrow Rain",
+        "icon": "amagicway:textures/ui/magic_list/arrow_rain.png"
+    }
+}

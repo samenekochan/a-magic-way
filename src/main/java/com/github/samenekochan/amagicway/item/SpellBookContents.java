@@ -11,7 +11,8 @@ import net.minecraft.resources.ResourceLocation;
  * Spells stored in one item stack, separate from the book's capacity and
  * compatibility rules.
  *
- * @param spells       spell IDs in slot order; new books start empty
+ * @param spells       namespaced spell IDs in slot order, such as amw:fireball;
+ *                     new books start empty
  * @param selectedSlot zero-based slot used for casting; both cycling and fast
  *                     swap select this slot
  */

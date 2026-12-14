@@ -1,6 +1,7 @@
 package com.github.samenekochan.amagicway.client;
 
 import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.config.HudConfig;
 import com.github.samenekochan.amagicway.item.CastingWeaponUse;
 import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
@@ -37,7 +38,11 @@ public final class CastingAnimations {
             RawAnimation[] sequence = new RawAnimation[1];
             MirrorModifier mirror = new MirrorModifier();
             PlayerAnimationController controller = new PlayerAnimationController(player, (animation, state, setter) -> {
-                if (!player.isUsingItem() || !CastingWeaponUse.canUse(player.getUseItem())) {
+                // Read on updates so the client config can change without recreating the layer.
+                animation.setFirstPersonFollowsCamera(HudConfig.FIRST_PERSON_ANIMATION.get());
+                animation.setFirstPersonMode(HudConfig.FIRST_PERSON_ANIMATION.get()
+                    ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL);
+                if (!CastingWeaponUse.isCastable(player)) {
                     // STOP preserves PAL's cached animation. Request a restart on the next use.
                     animation.forceAnimationReset();
                     return PlayState.STOP;
@@ -57,7 +62,9 @@ public final class CastingAnimations {
                 }
                 return setter.setAnimation(sequence[0]);
             });
-            controller.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL);
+            controller.setFirstPersonMode(HudConfig.FIRST_PERSON_ANIMATION.get()
+                ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL);
+            controller.setFirstPersonFollowsCamera(HudConfig.FIRST_PERSON_ANIMATION.get());
             controller.setFirstPersonConfiguration(new FirstPersonConfiguration(true, true, true, true));
             controller.setFirstPersonTransitionLength(3);
             // Read the mirrored body rotation when compensating the head direction.

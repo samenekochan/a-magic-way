@@ -41,6 +41,8 @@ bin/
 
 ### Minecraft Modding ###
 /src/gameTest/
+/gameTest/
+/tools/
 run/
 !**/src/**/run/
 **/src/generated/**/.cache/

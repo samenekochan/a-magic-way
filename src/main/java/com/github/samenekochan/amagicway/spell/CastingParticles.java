@@ -1,0 +1,83 @@
+package com.github.samenekochan.amagicway.spell;
+
+import java.util.Map;
+import javax.annotation.Nonnull;
+import com.github.samenekochan.amagicway.AMagicWay;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+
+// #anchor Casting : Original Particle Schedule And Colors
+/**
+ * Common presentation data only; rendering and Particle Storm stay client-side.
+ */
+public final class CastingParticles {
+    public record Color(float red, float green, float blue, float alpha) {
+        public static final Color WHITE = new Color(1, 1, 1, 0.3F);
+
+        @SuppressWarnings("null") // Built-in codecs and decoded arguments are non-null.
+        public static final StreamCodec<RegistryFriendlyByteBuf, Color> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.FLOAT, Color::red, ByteBufCodecs.FLOAT, Color::green, ByteBufCodecs.FLOAT, Color::blue,
+            ByteBufCodecs.FLOAT, Color::alpha, Color::new);
+
+        public Color {
+            if (!channel(red) || !channel(green) || !channel(blue) || !channel(alpha))
+                throw new IllegalArgumentException("Invalid casting particle color");
+        }
+
+        private static boolean channel(float value) {
+            return Float.isFinite(value) && value >= 0 && value <= 1;
+        }
+    }
+
+    public enum Effect {
+        SPELL_PARTICLE("spell_particle", 2), SPELL_CIRCLE("spell_circle", 4),
+        CASTING_EFFECT_PARTICLE("casting_effect_particle", 4), SPELL_TRAIL("spell_trail", 10),
+        SPELL_LIGHT("spell_light", 1);
+
+        private final ResourceLocation id;
+        private final int interval;
+
+        Effect(@Nonnull String path, int interval) {
+            id = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, path);
+            this.interval = interval;
+        }
+
+        @Nonnull
+        @SuppressWarnings("null")
+        public ResourceLocation id() {
+            return id;
+        }
+
+        public boolean emits(int chargeTicks, long worldTick) {
+            return chargeTicks > 3 && worldTick % interval == 0;
+        }
+    }
+
+    private static final Map<String, Color> COLORS = Map.of(
+        "nature", new Color(0.5F, 0.6F, 0.44F, 0.3F),
+        "fire", new Color(1, 0.4F, 0.04F, 0.3F),
+        "void", new Color(0.5F, 0.25F, 0.8F, 0.3F),
+        "dark", new Color(0.35F, 0.25F, 0.35F, 0.3F),
+        "water", new Color(0.15F, 0.75F, 1, 0.3F),
+        "thunder", new Color(0.15F, 1, 0.8F, 0.3F),
+        "wind", new Color(0.45F, 1, 0.52F, 0.3F),
+        "light", new Color(1, 0.85F, 0.53F, 0.3F),
+        "ice", new Color(0.7F, 0.92F, 1, 0.3F));
+
+    private CastingParticles() {
+    }
+
+    /**
+     * Original priority: the first recognized element in the spell's attributes.
+     */
+    public static Color color(SpellDefinition spell) {
+        for (String attribute : spell.attributes()) {
+            var color = COLORS.get(attribute);
+            if (color != null)
+                return color;
+        }
+        return Color.WHITE;
+    }
+}

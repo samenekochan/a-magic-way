@@ -1,0 +1,105 @@
+package com.github.samenekochan.amagicway.client;
+
+import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.config.HudConfig;
+import com.github.samenekochan.amagicway.item.CastingWeaponUse;
+import com.github.samenekochan.amagicway.registry.ModAttachments;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+
+// #anchor Client : Independent First-Person Casting
+@EventBusSubscriber(modid = AMagicWay.MODID, value = Dist.CLIENT)
+public final class FirstPersonCasting {
+    private static LocalPlayer owner;
+    private static int lastRelease;
+    private static int chargeStart = -1;
+    private static int releaseStart = -1;
+    private static InteractionHand hand = InteractionHand.MAIN_HAND;
+    private static ItemStack weapon = ItemStack.EMPTY;
+
+    private FirstPersonCasting() {
+    }
+
+    @SubscribeEvent
+    public static void resources(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(FirstPersonRigResources.INSTANCE);
+    }
+
+    @SubscribeEvent
+    @SuppressWarnings("null") // Attachment defaults are non-null; hand is always initialized.
+    public static void tick(ClientTickEvent.Post event) {
+        var player = Minecraft.getInstance().player;
+        if (player != owner) {
+            owner = player;
+            lastRelease = player == null ? 0 : player.getData(ModAttachments.CAST_RELEASE);
+            chargeStart = releaseStart = -1;
+            weapon = ItemStack.EMPTY;
+        }
+        if (player == null)
+            return;
+        int released = player.getData(ModAttachments.CAST_RELEASE);
+        boolean enabled = HudConfig.FIRST_PERSON_ANIMATION.get();
+        if (released != lastRelease && enabled && player.isAlive() && !player.isSpectator()) {
+            hand = (released & 1) == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+            // Durability sync may replace the client stack object after a successful cast.
+            // A broken weapon or a different item must not inherit the recoil.
+            var held = player.getItemInHand(hand);
+            if (!held.isEmpty() && ItemStack.isSameItem(held, weapon)) {
+                weapon = held;
+                releaseStart = player.tickCount;
+            }
+        }
+        lastRelease = released;
+        if (!enabled || !player.isAlive() || player.isSpectator()) {
+            chargeStart = releaseStart = -1;
+            weapon = ItemStack.EMPTY;
+            return;
+        }
+        if (CastingWeaponUse.isCastable(player)) {
+            if (chargeStart < 0 || player.getUseItem() != weapon || player.getUsedItemHand() != hand) {
+                chargeStart = player.tickCount;
+                hand = player.getUsedItemHand();
+                weapon = player.getUseItem();
+            }
+            releaseStart = -1;
+        } else {
+            chargeStart = -1;
+        }
+        if (player.getItemInHand(hand) != weapon || player.isShiftKeyDown())
+            chargeStart = releaseStart = -1;
+    }
+
+    @SubscribeEvent
+    @SuppressWarnings("null") // Vanilla event and player factories supply non-null render arguments.
+    public static void render(RenderHandEvent event) {
+        var minecraft = Minecraft.getInstance();
+        var player = minecraft.player;
+        if (!HudConfig.FIRST_PERSON_ANIMATION.get() || player == null || player != owner)
+            return;
+        var held = player.getItemInHand(event.getHand());
+        if (!CastingWeaponUse.canUse(held))
+            return;
+        // Idle, charge and release use the same source rig. Returning to Java's
+        // different held pose at either endpoint would cause a visible jump.
+        String clip = null;
+        double seconds = 0;
+        boolean activeHand = event.getHand() == hand && held == weapon;
+        if (activeHand && chargeStart >= 0 && CastingWeaponUse.isCastable(player)) {
+            clip = BedrockItemAnimation.CAST;
+            seconds = (player.tickCount - chargeStart + event.getPartialTick()) / 20.0;
+        } else if (activeHand && releaseStart >= 0) {
+            seconds = (player.tickCount - releaseStart + event.getPartialTick()) / 20.0;
+            if (seconds < FirstPersonRigResources.INSTANCE.releaseDuration())
+                clip = BedrockItemAnimation.RELEASE;
+        }
+        FirstPersonRigResources.INSTANCE.draw(event, player, held, clip, seconds);
+    }
+}

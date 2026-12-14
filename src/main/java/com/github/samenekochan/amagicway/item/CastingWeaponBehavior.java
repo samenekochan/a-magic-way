@@ -5,9 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 // #anchor Data : Casting Weapon Use Properties
 /**
- * Original weapon use settings, retained for the future spell execution system.
- * These values are currently stored as data; they do not yet apply cooldown or
- * movement changes.
+ * Original weapon use settings. The server applies cooldown after a successful
+ * cast. Movement applies through vanilla item-use input slowdown after the
+ * server accepts charging.
  *
  * @param cooldownTicks      cooldown after releasing a spell, in game ticks (20
  *                           ticks per second)
@@ -15,6 +15,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  *                           is normal speed
  */
 public record CastingWeaponBehavior(int cooldownTicks, double movementMultiplier) {
+    public static final CastingWeaponBehavior DEFAULT = new CastingWeaponBehavior(0, 0.2);
+
+    public boolean hasValidMovementMultiplier() {
+        return Double.isFinite(movementMultiplier) && movementMultiplier >= 0 && movementMultiplier <= 1;
+    }
+
     @SuppressWarnings("null") // Required codec fields supply non-null values to record getters and
                               // constructor.
     public static final Codec<CastingWeaponBehavior> CODEC = RecordCodecBuilder

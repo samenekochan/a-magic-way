@@ -42,7 +42,7 @@ configurations {
     gameTestRuntimeOnly.extendsFrom runtimeOnly
 }
 
-// VS Code's Java importer uses Buildship; generate constants before it reads sources.
+// Generate constants before IDE synchronization reads the Java sources.
 eclipse {
     synchronizationTasks generateModConstants
 }
@@ -58,6 +58,11 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
+    maven {
+        name = 'ParticleStorm'
+        url = uri('https://maven.confluence.ink/releases')
+        content { includeGroup 'org.mesdag' }
+    }
     maven {
         name = 'RedlanceMinecraft'
         url = uri('https://repo.redlance.org/public')
@@ -149,6 +154,7 @@ dependencies {
     // And its provides the option to then use net.minecraft as the group, and one of; client, server or joined as the module name, plus the game version as version.
     // For all intends and purposes: You can treat this dependency as if it is a normal library you would use.
     implementation "net.neoforged:neoforge:${neo_version}"
+    implementation "org.mesdag:ParticleStorm-neoforge-${minecraft_version}:${particle_storm_version}"
     // Animation classes are client-only. Keep PAL out of dedicated server runs.
     compileOnly "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
     compileOnly "com.zigythebird.playeranim:PlayerAnimationLibCore:${pal_version}"

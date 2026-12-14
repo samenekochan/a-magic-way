@@ -1,0 +1,207 @@
+{
+    "casting/block_wool_step_p0_35": {
+        "sounds": [
+            {
+                "name": "amw:casting/block_wool_step_p0_35_0"
+            },
+            {
+                "name": "amw:casting/block_wool_step_p0_35_1"
+            },
+            {
+                "name": "amw:casting/block_wool_step_p0_35_2"
+            },
+            {
+                "name": "amw:casting/block_wool_step_p0_35_3"
+            }
+        ],
+        "subtitle": "subtitles.block.generic.footsteps"
+    },
+    "casting/block_amethyst_cluster_step_p0_3": {
+        "sounds": [
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_0"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_1"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_2"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_3"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_4"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_5"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_6"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_7"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_8"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_9"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_10"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_11"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_12"
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_step_p0_3_13"
+            }
+        ],
+        "subtitle": "subtitles.block.generic.footsteps"
+    },
+    "casting/block_beacon_ambient_p4_0": {
+        "sounds": [
+            {
+                "attenuation_distance": 7,
+                "name": "amw:casting/block_beacon_ambient_p4_0_0",
+                "volume": 0.9
+            }
+        ],
+        "subtitle": "subtitles.block.beacon.ambient"
+    },
+    "casting/entity_experience_orb_pickup_p0_2": {
+        "sounds": [
+            {
+                "name": "amw:casting/entity_experience_orb_pickup_p0_2_0"
+            }
+        ],
+        "subtitle": "subtitles.entity.experience_orb.pickup"
+    },
+    "casting/entity_experience_orb_pickup_p4_0": {
+        "sounds": [
+            {
+                "name": "amw:casting/entity_experience_orb_pickup_p4_0_0"
+            }
+        ],
+        "subtitle": "subtitles.entity.experience_orb.pickup"
+    },
+    "casting/block_beacon_power_select_p4_0": {
+        "sounds": [
+            {
+                "name": "amw:casting/block_beacon_power_select_p4_0_0"
+            },
+            {
+                "name": "amw:casting/block_beacon_power_select_p4_0_1"
+            },
+            {
+                "name": "amw:casting/block_beacon_power_select_p4_0_2"
+            }
+        ],
+        "subtitle": "subtitles.block.beacon.power_select"
+    },
+    "casting/block_respawn_anchor_charge_p0_2": {
+        "sounds": [
+            {
+                "name": "amw:casting/block_respawn_anchor_charge_p0_2_0"
+            },
+            {
+                "name": "amw:casting/block_respawn_anchor_charge_p0_2_1"
+            },
+            {
+                "name": "amw:casting/block_respawn_anchor_charge_p0_2_2"
+            }
+        ],
+        "subtitle": "subtitles.block.respawn_anchor.charge"
+    },
+    "casting/block_bubble_column_upwards_inside_p2_5": {
+        "sounds": [
+            {
+                "name": "amw:casting/block_bubble_column_upwards_inside_p2_5_0",
+                "volume": 0.7
+            }
+        ],
+        "subtitle": "subtitles.block.bubble_column.upwards_inside"
+    },
+    "casting/block_amethyst_block_chime_p0_4": {
+        "sounds": [
+            {
+                "name": "amw:casting/block_amethyst_block_chime_p0_4_0",
+                "volume": 0.2
+            }
+        ],
+        "subtitle": "subtitles.block.amethyst_block.chime"
+    },
+    "casting/block_amethyst_cluster_break_p0_2": {
+        "sounds": [
+            {
+                "name": "amw:casting/block_amethyst_cluster_break_p0_2_0",
+                "volume": 0.8
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_break_p0_2_1",
+                "volume": 0.8
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_break_p0_2_2",
+                "volume": 0.8
+            },
+            {
+                "name": "amw:casting/block_amethyst_cluster_break_p0_2_3",
+                "volume": 0.8
+            }
+        ],
+        "subtitle": "subtitles.block.generic.break"
+    },
+    "casting/entity_ender_dragon_flap_p0_4": {
+        "sounds": [
+            {
+                "name": "amw:casting/entity_ender_dragon_flap_p0_4_0"
+            },
+            {
+                "name": "amw:casting/entity_ender_dragon_flap_p0_4_1"
+            },
+            {
+                "name": "amw:casting/entity_ender_dragon_flap_p0_4_2"
+            },
+            {
+                "name": "amw:casting/entity_ender_dragon_flap_p0_4_3"
+            },
+            {
+                "name": "amw:casting/entity_ender_dragon_flap_p0_4_4"
+            },
+            {
+                "name": "amw:casting/entity_ender_dragon_flap_p0_4_5"
+            }
+        ],
+        "subtitle": "subtitles.entity.ender_dragon.flap"
+    },
+    "casting/entity_spider_death_p6_0": {
+        "sounds": [
+            {
+                "name": "amw:casting/entity_spider_death_p6_0_0"
+            }
+        ],
+        "subtitle": "subtitles.entity.spider.death"
+    },
+    "casting/block_respawn_anchor_ambient_p3_0": {
+        "sounds": [
+            {
+                "attenuation_distance": 7,
+                "name": "amw:casting/block_respawn_anchor_ambient_p3_0_0"
+            },
+            {
+                "attenuation_distance": 7,
+                "name": "amw:casting/block_respawn_anchor_ambient_p3_0_1"
+            },
+            {
+                "attenuation_distance": 7,
+                "name": "amw:casting/block_respawn_anchor_ambient_p3_0_2"
+            }
+        ],
+        "subtitle": "subtitles.block.respawn_anchor.ambient"
+    }
+}

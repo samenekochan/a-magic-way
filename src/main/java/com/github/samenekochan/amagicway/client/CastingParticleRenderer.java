@@ -1,0 +1,138 @@
+package com.github.samenekochan.amagicway.client;
+
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.item.CastingWeaponUse;
+import com.github.samenekochan.amagicway.registry.ModAttachments;
+import com.github.samenekochan.amagicway.spell.CastingParticles.Color;
+import com.github.samenekochan.amagicway.spell.CastingParticles.Effect;
+import com.mojang.logging.LogUtils;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import org.mesdag.particlestorm.data.molang.compiler.value.Variable;
+import org.mesdag.particlestorm.particle.MolangParticleEngine;
+import org.mesdag.particlestorm.particle.ParticleEmitter;
+import org.mesdag.particlestorm.particle.attach.PresetVarsParticleEmitter;
+
+// #anchor Client : Server-Approved Casting Particles
+@EventBusSubscriber(modid = AMagicWay.MODID, value = Dist.CLIENT)
+public final class CastingParticleRenderer {
+    // All five source emitters declare one-second active_time. A script trigger
+    // gets one cycle; do not leave a new infinite emitter behind on every tick.
+    private static final int EMITTER_TICKS = 20;
+    private static final int MAX_EMITTERS = 2048;
+    private static final double RANGE_SQUARED = 64 * 64;
+    private static final Map<UUID, Integer> CHARGES = new HashMap<>();
+    private static final Set<ResourceLocation> REPORTED = new HashSet<>();
+    private static final ArrayDeque<Emission> EMISSIONS = new ArrayDeque<>();
+    @Nullable
+    private static ClientLevel level;
+    private static long lastWorldTick = Long.MIN_VALUE;
+
+    private record Emission(ParticleEmitter emitter, long expiresAt) {
+    }
+
+    private CastingParticleRenderer() {
+    }
+
+    @SubscribeEvent
+    public static void resources(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) resources -> reset());
+    }
+
+    private static void reset() {
+        for (var emission : EMISSIONS)
+            emission.emitter().remove();
+        EMISSIONS.clear();
+        CHARGES.clear();
+        REPORTED.clear();
+        lastWorldTick = Long.MIN_VALUE;
+    }
+
+    @SubscribeEvent
+    @SuppressWarnings("null") // Registered color attachment and Minecraft vector factories are non-null.
+    public static void tick(ClientTickEvent.Post event) {
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.level != level) {
+            reset();
+            level = minecraft.level;
+        }
+        var currentLevel = level;
+        var viewer = minecraft.player;
+        if (currentLevel == null || viewer == null)
+            return;
+        // ClientTick also runs while the integrated world is paused. Particle
+        // Storm stops simulating then, so queuing emitters here would cause a burst
+        // on resume. A repeated world timestamp must not count as another trigger.
+        if (minecraft.isPaused() || !currentLevel.tickRateManager().runsNormally())
+            return;
+        long now = currentLevel.getGameTime();
+        if (now == lastWorldTick)
+            return;
+        lastWorldTick = now;
+        while (!EMISSIONS.isEmpty() && EMISSIONS.getFirst().expiresAt() <= now)
+            EMISSIONS.removeFirst().emitter().remove();
+        Set<UUID> active = new HashSet<>();
+        for (var player : currentLevel.players()) {
+            if (!player.isAlive() || player.isSpectator() || !CastingWeaponUse.isCastable(player))
+                continue;
+            var id = player.getUUID();
+            active.add(id);
+            int ticks = CHARGES.compute(id, (key, previous) -> previous == null ? 0 : Math.min(previous + 1, 72000));
+            if (player.distanceToSqr(viewer) > RANGE_SQUARED)
+                continue;
+            Vec3 origin = player.getEyePosition().add(player.getLookAngle().scale(2));
+            Color color = player.getData(ModAttachments.CASTING_COLOR);
+            for (Effect effect : Effect.values()) {
+                if (!effect.emits(ticks, now))
+                    continue;
+                if (minecraft.options.particles().get() == ParticleStatus.MINIMAL
+                    || (minecraft.options.particles().get() == ParticleStatus.DECREASED
+                        && currentLevel.random.nextBoolean()))
+                    continue;
+                spawn(currentLevel, effect, origin, color, now);
+            }
+        }
+        CHARGES.keySet().retainAll(active);
+    }
+
+    // #anchor Client : Particle Storm Boundary And Bounded Emitters
+    private static void spawn(@Nonnull ClientLevel currentLevel, Effect effect, @Nonnull Vec3 origin, Color color,
+        long now) {
+        var engine = MolangParticleEngine.INSTANCE;
+        if (!engine.id2Emitter().containsKey(effect.id()) || !engine.id2Particle().containsKey(effect.id())) {
+            if (REPORTED.add(effect.id()))
+                LogUtils.getLogger().error("Missing casting particle definition {}. Check resource reload errors.",
+                    effect.id());
+            return;
+        }
+        if (EMISSIONS.size() >= MAX_EMITTERS)
+            return;
+        try {
+            var emitter = new PresetVarsParticleEmitter(currentLevel, origin, effect.id(), false,
+                new Variable("variable.color.r", color.red()), new Variable("variable.color.g", color.green()),
+                new Variable("variable.color.b", color.blue()), new Variable("variable.color.a", color.alpha()));
+            engine.addEmitter(emitter);
+            EMISSIONS.addLast(new Emission(emitter, now + EMITTER_TICKS));
+        } catch (RuntimeException exception) {
+            if (REPORTED.add(effect.id()))
+                LogUtils.getLogger().error("Cannot create casting particle {}", effect.id(), exception);
+        }
+    }
+}
