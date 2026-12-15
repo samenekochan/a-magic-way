@@ -36,7 +36,7 @@ public final class ParticleStormCompat {
     @SubscribeEvent
     public static void loaded(ParticlePresetLoadedEvent event) {
         var id = event.getEffect().description.identifier();
-        if (Arrays.stream(Effect.values()).noneMatch(effect -> Objects.requireNonNull(effect).id().equals(id)))
+        if (!SpellEntityParticles.uses(id) && Arrays.stream(Effect.values()).noneMatch(effect -> Objects.requireNonNull(effect).id().equals(id)))
             return;
         for (var entry : event.getEffect().curves.entrySet()) {
             var curve = entry.getValue();

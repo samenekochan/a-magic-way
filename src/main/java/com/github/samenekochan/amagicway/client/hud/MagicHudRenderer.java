@@ -126,7 +126,7 @@ public final class MagicHudRenderer {
     @SuppressWarnings("null") // Texture constants are initialized before rendering.
     private static void status(GuiGraphics graphics, CastingHudState state) {
         switch (state.phase()) {
-        case IDLE -> {
+        case IDLE, COOLDOWN -> {
         }
         case CHARGING -> {
             image(graphics, START, -11, -11, 22, 22, 1);
@@ -140,7 +140,7 @@ public final class MagicHudRenderer {
             image(graphics, CHARGE_READY, -10, -23, 21, 5, 1);
         }
         case LOCKED -> image(graphics, LOCKED, -11, -11, 22, 22, 1);
-        case COOLDOWN -> {
+        case SPELL_DURATION -> {
             int height = (int) Math.ceil(22 * (1.0 - state.progress()));
             if (height > 0)
                 graphics.blit(COOLDOWN, -11, -11, 0, 0, 22, height, 22, 22);

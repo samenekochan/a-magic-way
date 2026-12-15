@@ -20,6 +20,7 @@ import team.unnamed.mocha.runtime.value.Function;
 /** Reads source data without baking or replacing its animation expressions. */
 public final class BedrockItemAnimation {
     public static final String WIELD = "animation.item_hand.first_person";
+    public static final String HOLD = "animation.item_hand.holding_cast";
     public static final String CAST = "animation.item_hand.casting";
     public static final String RELEASE = "animation.item_hand.casting_done";
     public static final String STAFF_SIZE = "animation.item_hand.staff_size";
@@ -93,7 +94,7 @@ public final class BedrockItemAnimation {
         engine.scope().set("query", query);
         engine.scope().set("q", query);
         JsonObject sourceClips = animations.getAsJsonObject("animations");
-        for (String name : List.of(WIELD, CAST, RELEASE, STAFF_SIZE)) {
+        for (String name : List.of(WIELD, CAST, HOLD, RELEASE, STAFF_SIZE)) {
             JsonObject animation = sourceClips.getAsJsonObject(name);
             if (animation == null)
                 throw new IllegalArgumentException("Missing original animation: " + name);

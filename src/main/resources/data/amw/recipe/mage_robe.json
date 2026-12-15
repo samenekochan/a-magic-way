@@ -1,0 +1,26 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:mage_robe"
+        }
+    ],
+    "type": "minecraft:crafting_shaped",
+    "category": "equipment",
+    "pattern": [
+        "X X",
+        "XYX",
+        "YXY"
+    ],
+    "key": {
+        "X": {
+            "tag": "minecraft:wool"
+        },
+        "Y": {
+            "item": "amw:magic_essence"
+        }
+    },
+    "result": {
+        "id": "amw:mage_robe"
+    }
+}

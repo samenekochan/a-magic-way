@@ -1,8 +1,13 @@
 package com.github.samenekochan.amagicway;
 
 import com.github.samenekochan.amagicway.registry.ModDataComponents;
+import com.github.samenekochan.amagicway.registry.ModArmor;
+import com.github.samenekochan.amagicway.registry.ModBlocks;
 import com.github.samenekochan.amagicway.registry.ModItems;
 import com.github.samenekochan.amagicway.spell.SpellSwapMenu;
+import com.github.samenekochan.amagicway.spell.CastingParticles;
+import com.github.samenekochan.amagicway.table.LearningMenu;
+import com.github.samenekochan.amagicway.table.WorkbenchMenu;
 import com.github.samenekochan.amagicway.registry.ModAttributes;
 import com.github.samenekochan.amagicway.registry.ModGameRules;
 import com.github.samenekochan.amagicway.registry.ModAttachments;
@@ -23,14 +28,22 @@ public class AMagicWay {
     @SuppressWarnings("null")
     public AMagicWay(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, HudConfig.SPEC);
+        ModArmor.MATERIALS.register(bus);
+        bus.addListener(ModArmor::addArmor);
+        ModBlocks.BLOCKS.register(bus);
+        ModBlocks.BLOCK_ENTITIES.register(bus);
+        bus.addListener(ModBlocks::addTables);
         ModItems.ITEMS_REGISTRY.register(bus);
         bus.addListener(ModItems::TabPush);
         ModDataComponents.DATA_COMPONENTS.register(bus);
         ModAttributes.ATTRIBUTES.register(bus);
         ModAttachments.ATTACHMENTS.register(bus);
         ModEntities.ENTITIES.register(bus);
+        CastingParticles.TYPES.register(bus);
         ModSounds.SOUNDS.register(bus);
         SpellSwapMenu.MENUS.register(bus);
+        LearningMenu.MENUS.register(bus);
+        WorkbenchMenu.MENUS.register(bus);
         bus.addListener(ModAttributes::addPlayerAttributes);
         bus.addListener(ModGameRules::setup);
         bus.addListener(ModSpells::setup);

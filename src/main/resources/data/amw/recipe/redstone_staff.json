@@ -1,0 +1,23 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "category": "equipment",
+    "pattern": [
+        " XZ",
+        " YX",
+        "X  "
+    ],
+    "key": {
+        "X": {
+            "item": "minecraft:copper_ingot"
+        },
+        "Y": {
+            "item": "minecraft:stick"
+        },
+        "Z": {
+            "item": "minecraft:redstone"
+        }
+    },
+    "result": {
+        "id": "amw:redstone_staff"
+    }
+}

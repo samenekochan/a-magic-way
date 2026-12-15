@@ -1,8 +1,10 @@
 package com.github.samenekochan.amagicway.client;
 
 import java.util.Objects;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.registry.ModEntities;
+import com.github.samenekochan.amagicway.registry.ModBlocks;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,6 +19,17 @@ public final class MagicEntityRenderers {
 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(Objects.requireNonNull(ModBlocks.FLOATING_BOOK.get()), FloatingBookRenderer::new);
+        event.registerEntityRenderer(ModEntities.DIRT_WALL.get(), DirtWallRenderer::new);
+        event.registerEntityRenderer(ModEntities.SOLID_ENTITY.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIGHT_SOURCE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.ORB_DUMMY.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.MAGIC_ORB.get(), OrbRenderer::new);
+        event.registerEntityRenderer(ModEntities.MAGIC_ICICLE.get(), IcicleRenderer::new);
+        event.registerEntityRenderer(ModEntities.ICE_SPIKE.get(), IceSpikeRenderer::new);
+        event.registerEntityRenderer(ModEntities.TORNADO.get(), TornadoRenderer::new);
+        event.registerEntityRenderer(ModEntities.THUNDER_EFFECT.get(), ThunderRenderer::new);
+        event.registerEntityRenderer(ModEntities.FREEZE_EFFECT.get(), FreezeRenderer::new);
         // The original uses the vanilla fireball texture, billboard and scale two.
         event.registerEntityRenderer(Objects.requireNonNull(ModEntities.MAGIC_FIREBALL.get()),
             context -> new ThrownItemRenderer<>(context, 2, true));

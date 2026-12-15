@@ -1,0 +1,26 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:wizard_ring"
+        }
+    ],
+    "type": "minecraft:crafting_shaped",
+    "category": "equipment",
+    "pattern": [
+        "YX ",
+        "X X",
+        " X "
+    ],
+    "key": {
+        "X": {
+            "item": "minecraft:iron_ingot"
+        },
+        "Y": {
+            "item": "amw:magic_essence"
+        }
+    },
+    "result": {
+        "id": "amw:wizard_ring"
+    }
+}

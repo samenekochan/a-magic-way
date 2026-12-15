@@ -1,0 +1,44 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:battlemage_leggings"
+        },
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:mage_leggings"
+        }
+    ],
+    "parent": "minecraft:recipes/root",
+    "criteria": {
+        "has_material": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": {
+                "items": [
+                    {
+                        "items": [
+                            "amw:mage_leggings"
+                        ]
+                    }
+                ]
+            }
+        },
+        "has_the_recipe": {
+            "trigger": "minecraft:recipe_unlocked",
+            "conditions": {
+                "recipe": "amw:smithing_battlemage_leggings"
+            }
+        }
+    },
+    "requirements": [
+        [
+            "has_material",
+            "has_the_recipe"
+        ]
+    ],
+    "rewards": {
+        "recipes": [
+            "amw:smithing_battlemage_leggings"
+        ]
+    }
+}

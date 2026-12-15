@@ -3,6 +3,11 @@ package com.github.samenekochan.amagicway.spell;
 import java.util.Map;
 import javax.annotation.Nonnull;
 import com.github.samenekochan.amagicway.AMagicWay;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,6 +18,28 @@ import net.minecraft.resources.ResourceLocation;
  * Common presentation data only; rendering and Particle Storm stay client-side.
  */
 public final class CastingParticles {
+    @SuppressWarnings("null")
+    public static final DeferredRegister<ParticleType<?>> TYPES = DeferredRegister.create(Registries.PARTICLE_TYPE,
+        AMagicWay.MODID);
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_IMPACT =
+        TYPES.register("void_magic_cast_impact", () -> new SimpleParticleType(false));
+
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EARTH_SMOKE =
+        TYPES.register("earth_magic_effect", () -> new SimpleParticleType(false));
+
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> THUNDER_IMPACT =
+        TYPES.register("thunder_effect", () -> new SimpleParticleType(false));
+
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WATER_BOMB =
+        TYPES.register("water_bomb", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FIRE_IMPACT =
+        TYPES.register("fire_impact", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WIND_MAGIC_EFFECT =
+        TYPES.register("wind_magic_effect", () -> new SimpleParticleType(false));
+
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHTNING_SHAKE =
+        TYPES.register("lightning_shake", () -> new SimpleParticleType(false));
+
     public record Color(float red, float green, float blue, float alpha) {
         public static final Color WHITE = new Color(1, 1, 1, 0.3F);
 

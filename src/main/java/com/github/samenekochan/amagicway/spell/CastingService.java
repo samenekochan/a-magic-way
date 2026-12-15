@@ -2,6 +2,7 @@ package com.github.samenekochan.amagicway.spell;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import com.github.samenekochan.amagicway.AMagicWay;
@@ -38,9 +39,21 @@ public final class CastingService {
         NO_SESSION, INTERRUPTED, TOO_EARLY, INSUFFICIENT_SOUL, EFFECT_FAILED, CAST
     }
 
-    private record Session(@Nonnull InteractionHand hand, @Nonnull ItemStack weapon, @Nonnull ItemStack weaponSnapshot,
+    private record Session(ServerPlayer owner, @Nonnull InteractionHand hand, @Nonnull ItemStack weapon, @Nonnull ItemStack weaponSnapshot,
         @Nonnull ItemStack book, @Nonnull ItemStack bookSnapshot, SpellDefinition spell, int startTick,
         CastingParameters parameters) {
+        SpellDefinition.Charge charge() {
+            return new SpellDefinition.Charge(owner, hand, parameters, elapsed(owner, startTick));
+        }
+
+        ReleaseResult cancelled(ReleaseResult reason) {
+            try {
+                spell.effect().onCancel(charge(), reason);
+            } catch (RuntimeException error) {
+                LogUtils.getLogger().error("Spell {} failed during cancellation", spell.id(), error);
+            }
+            return reason;
+        }
     }
 
     private record Cooldown(int startTick, int durationTicks) {
@@ -65,13 +78,35 @@ public final class CastingService {
         SpellRegistry.INSTANCE.register(spell);
     }
 
+    // Detach before invoking callbacks so repeated cancellation cannot notify twice.
+    @SuppressWarnings("null")
+    private static Session detach(ServerPlayer player) {
+        var session = SESSIONS.remove(player.getUUID());
+        if (session != null) {
+            session.owner().setData(ModAttachments.ACTIVE_SPELL, Optional.empty());
+            castable(session.owner(), false);
+            CastingHudSync.clear(session.owner());
+        }
+        return session;
+    }
+
+    private static void interrupt(ServerPlayer player) {
+        var session = detach(player);
+        if (session != null)
+            session.cancelled(ReleaseResult.INTERRUPTED);
+    }
+
     // #anchor Casting : Start
     @SuppressWarnings("null") // Registered components/attributes exist before item use.
     public static void start(ServerPlayer player, InteractionHand hand, ItemStack weapon) {
         SpellSelection.cancel(player);
-        SESSIONS.remove(player.getUUID());
+        interrupt(player);
         PENDING_USES.remove(player.getUUID());
         castable(player, false);
+        if (SpellSequence.active(player)) {
+            SpellSequence.input(player, weapon, true);
+            return;
+        }
         if (showCooldown(player)) {
             // Remember the held use, rather than losing the request during cooldown.
             if (player.isAlive() && !player.isSpectator() && !player.isShiftKeyDown() && player.isUsingItem()
@@ -122,10 +157,25 @@ public final class CastingService {
             locked(player);
             return;
         }
-        var session = new Session(hand, weapon, weapon.copy(), book, book.copy(), spell, player.tickCount,
+        var session = new Session(player, hand, weapon, weapon.copy(), book, book.copy(), spell, player.tickCount,
             parameters.orElseThrow());
         SESSIONS.put(player.getUUID(), session);
         PENDING_USES.remove(player.getUUID());
+        try {
+            spell.effect().onStart(session.charge());
+        } catch (RuntimeException error) {
+            LogUtils.getLogger().error("Spell {} failed to start", spell.id(), error);
+            if (SESSIONS.get(player.getUUID()) == session)
+                cancel(player);
+            return;
+        }
+        if (SESSIONS.get(player.getUUID()) != session)
+            return;
+        if (!valid(player, session)) {
+            cancel(player);
+            return;
+        }
+        player.setData(ModAttachments.ACTIVE_SPELL, Optional.of(spell.id()));
         var color = CastingParticles.color(spell);
         if (!color.equals(player.getData(ModAttachments.CASTING_COLOR)))
             player.setData(ModAttachments.CASTING_COLOR, color);
@@ -136,21 +186,24 @@ public final class CastingService {
     // #anchor Casting : Release And Resource Accounting
     @SuppressWarnings("null") // Minecraft's translatable-component factory always returns a component.
     public static ReleaseResult release(ServerPlayer player, ItemStack weapon) {
+        if (SpellSequence.active(player)) {
+            SpellSequence.input(player, weapon, false);
+            return ReleaseResult.NO_SESSION;
+        }
         if (SpellSelection.release(player, weapon))
             return ReleaseResult.NO_SESSION;
         castable(player, false);
         PENDING_USES.remove(player.getUUID());
-        Session session = SESSIONS.remove(player.getUUID());
+        Session session = detach(player);
         if (session == null)
             return ReleaseResult.NO_SESSION;
-        CastingHudSync.clear(player);
         if (weapon != session.weapon() || !valid(player, session))
-            return ReleaseResult.INTERRUPTED;
+            return session.cancelled(ReleaseResult.INTERRUPTED);
         if (elapsed(player, session.startTick()) < session.parameters().chargeTicks())
-            return ReleaseResult.TOO_EARLY;
+            return session.cancelled(ReleaseResult.TOO_EARLY);
         if (!SoulService.tryConsume(player, session.parameters().soulCost())) {
             player.displayClientMessage(Component.translatable("message.amw.insufficient_soul"), true);
-            return ReleaseResult.INSUFFICIENT_SOUL;
+            return session.cancelled(ReleaseResult.INSUFFICIENT_SOUL);
         }
         boolean cast = false;
         try {
@@ -162,15 +215,16 @@ public final class CastingService {
         if (!cast) {
             SoulService.add(player, session.parameters().soulCost());
             player.displayClientMessage(Component.translatable("message.amw.spell_failed"), true);
-            return ReleaseResult.EFFECT_FAILED;
+            return session.cancelled(ReleaseResult.EFFECT_FAILED);
         }
         CastingSounds.released(player, session.spell());
         int sequence = (player.getData(ModAttachments.CAST_RELEASE) & ~1) + 2;
         player.setData(ModAttachments.CAST_RELEASE, sequence | (session.hand() == InteractionHand.OFF_HAND ? 1 : 0));
         weapon.hurtAndBreak(1, player,
             session.hand() == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-        if (session.parameters().cooldownTicks() > 0) {
-            COOLDOWNS.put(player.getUUID(), new Cooldown(player.tickCount, session.parameters().cooldownTicks()));
+        int cooldown = Thundering.active(player) ? Thundering.DURATION : session.parameters().cooldownTicks();
+        if (cooldown > 0 && !SpellSequence.active(player)) {
+            COOLDOWNS.put(player.getUUID(), new Cooldown(player.tickCount, cooldown));
             showCooldown(player);
         }
         return ReleaseResult.CAST;
@@ -178,7 +232,7 @@ public final class CastingService {
 
     // #anchor Casting : Validation And Confirmed Progress
     private static boolean valid(ServerPlayer player, Session session) {
-        return player.isAlive() && !player.isSpectator() && !player.isShiftKeyDown() && player.isUsingItem()
+        return session.owner() == player && player.isAlive() && !player.isSpectator() && !player.isShiftKeyDown() && player.isUsingItem()
             && player.getUsedItemHand() == session.hand() && player.getUseItem() == session.weapon()
             && player.getItemInHand(session.hand()) == session.weapon() && book(player) == session.book()
             && ItemStack.isSameItemSameComponents(session.weapon(), session.weaponSnapshot())
@@ -212,12 +266,13 @@ public final class CastingService {
             CastingHudSync.clear(player);
             return false;
         }
-        CastingHudSync.publish(player, CastingHudState.fromTicks(Phase.COOLDOWN, ticks, cooldown.durationTicks(), 0));
+        CastingHudSync.publish(player, CastingHudState.fromTicks(
+            Thundering.active(player) ? Phase.SPELL_DURATION : Phase.COOLDOWN, ticks, cooldown.durationTicks(), 0));
         return true;
     }
 
     @SuppressWarnings("null") // Registered attachment has a non-null boolean default.
-    private static void castable(ServerPlayer player, boolean value) {
+    static void castable(ServerPlayer player, boolean value) {
         if (player.getData(ModAttachments.CASTABLE) != value)
             player.setData(ModAttachments.CASTABLE, value);
     }
@@ -231,7 +286,7 @@ public final class CastingService {
         SpellSelection.cancel(player);
         castable(player, false);
         PENDING_USES.remove(player.getUUID());
-        SESSIONS.remove(player.getUUID());
+        interrupt(player);
         if (!showCooldown(player))
             CastingHudSync.clear(player);
     }
@@ -249,6 +304,12 @@ public final class CastingService {
             forget(player);
             return;
         }
+        if (SpellSequence.tick(player))
+            return;
+        if (Thundering.tick(player)) {
+            COOLDOWNS.remove(player.getUUID());
+            CastingHudSync.clear(player);
+        }
         PendingUse pending = PENDING_USES.get(player.getUUID());
         if (pending != null && (!player.isUsingItem() || player.isShiftKeyDown()
             || player.getUsedItemHand() != pending.hand() || player.getUseItem() != pending.weapon()
@@ -264,20 +325,37 @@ public final class CastingService {
         }
         Session session = SESSIONS.get(player.getUUID());
         if (session != null) {
-            if (valid(player, session)) {
-                display(player, session);
-                CastingSounds.charging(player, elapsed(player, session.startTick()));
-            } else
+            if (!valid(player, session)) {
                 cancel(player);
+                return;
+            }
+            try {
+                session.spell().effect().onCastingTick(session.charge());
+            } catch (RuntimeException error) {
+                LogUtils.getLogger().error("Spell {} failed while charging", session.spell().id(), error);
+                if (SESSIONS.get(player.getUUID()) == session)
+                    cancel(player);
+                return;
+            }
+            if (SESSIONS.get(player.getUUID()) != session)
+                return;
+            if (!valid(player, session)) {
+                cancel(player);
+                return;
+            }
+            display(player, session);
+            CastingSounds.charging(player, elapsed(player, session.startTick()));
         } else if (!player.isUsingItem()) {
             CastingHudSync.clear(player);
         }
     }
 
     private static void forget(ServerPlayer player) {
+        SpellSequence.stop(player);
+        Thundering.stop(player);
         SpellSelection.cancel(player);
         castable(player, false);
-        SESSIONS.remove(player.getUUID());
+        interrupt(player);
         COOLDOWNS.remove(player.getUUID());
         PENDING_USES.remove(player.getUUID());
         CastingHudSync.clear(player);
@@ -297,12 +375,20 @@ public final class CastingService {
 
     @SubscribeEvent
     public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player)
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SpellSequence.stop(player);
+            if (Thundering.stop(player))
+                COOLDOWNS.remove(player.getUUID());
             cancel(player);
+        }
     }
 
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
+        for (var session : java.util.List.copyOf(SESSIONS.values()))
+            interrupt(session.owner());
+        SpellSequence.clear();
+        Thundering.clear();
         SESSIONS.clear();
         COOLDOWNS.clear();
         PENDING_USES.clear();

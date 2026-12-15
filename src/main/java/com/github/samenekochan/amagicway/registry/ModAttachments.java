@@ -1,5 +1,7 @@
 package com.github.samenekochan.amagicway.registry;
 
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.soul.CastingHudState;
 import com.github.samenekochan.amagicway.spell.CastingParticles.Color;
@@ -30,6 +32,12 @@ public final class ModAttachments {
         .register("casting_hud", () -> AttachmentType.builder(() -> CastingHudState.IDLE)
             .sync((holder, recipient) -> holder == recipient, CastingHudState.STREAM_CODEC).build());
 
+    // Only the owner previews the accepted spell. Its ID changes at session boundaries.
+    @SuppressWarnings("null")
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<ResourceLocation>>> ACTIVE_SPELL =
+        ATTACHMENTS.register("active_spell", () -> AttachmentType.builder(Optional::<ResourceLocation>empty)
+            .sync((holder, recipient) -> holder == recipient, ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC)).build());
+
     // Sync the accepted spell's color once, not a particle packet every tick.
     @SuppressWarnings("null")
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Color>> CASTING_COLOR = ATTACHMENTS
@@ -40,11 +48,16 @@ public final class ModAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CASTABLE = ATTACHMENTS
         .register("castable", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
 
-    // Owner-only success sequence; bit zero records which hand cast the spell.
+    // 0 idle, 1 main hand, 2 off hand. Holding continues after the use key is released.
+    @SuppressWarnings("null")
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> HOLDING_CAST = ATTACHMENTS
+        .register("holding_cast", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+
+    // Success sequence for the caster and tracking players; bit zero records which hand cast the spell.
     @SuppressWarnings("null")
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> CAST_RELEASE = ATTACHMENTS
         .register("cast_release", () -> AttachmentType.builder(() -> 0)
-            .sync((holder, recipient) -> holder == recipient, ByteBufCodecs.VAR_INT).build());
+            .sync(ByteBufCodecs.VAR_INT).build());
 
     private ModAttachments() {
     }

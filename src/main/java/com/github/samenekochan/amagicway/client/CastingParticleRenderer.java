@@ -11,6 +11,7 @@ import javax.annotation.Nullable;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.item.CastingWeaponUse;
 import com.github.samenekochan.amagicway.registry.ModAttachments;
+import com.github.samenekochan.amagicway.spell.CastingParticles;
 import com.github.samenekochan.amagicway.spell.CastingParticles.Color;
 import com.github.samenekochan.amagicway.spell.CastingParticles.Effect;
 import com.mojang.logging.LogUtils;
@@ -25,6 +26,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import org.mesdag.particlestorm.data.molang.compiler.value.Variable;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
@@ -33,7 +35,7 @@ import org.mesdag.particlestorm.particle.attach.PresetVarsParticleEmitter;
 // #anchor Client : Server-Approved Casting Particles
 @EventBusSubscriber(modid = AMagicWay.MODID, value = Dist.CLIENT)
 public final class CastingParticleRenderer {
-    // All five source emitters declare one-second active_time. A script trigger
+    // The source emitters declare one-second active_time. A script trigger
     // gets one cycle; do not leave a new infinite emitter behind on every tick.
     private static final int EMITTER_TICKS = 20;
     private static final int MAX_EMITTERS = 2048;
@@ -49,6 +51,32 @@ public final class CastingParticleRenderer {
     }
 
     private CastingParticleRenderer() {
+    }
+
+    @SubscribeEvent
+    @SuppressWarnings("null")
+    public static void registerImpacts(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(CastingParticles.EARTH_SMOKE.get(), sprites ->
+            (type, world, x, y, z, dx, dy, dz) -> new EarthSmokeParticle(world, sprites, x, y, z, dx));
+        for (var particle : java.util.List.of(CastingParticles.WATER_BOMB, CastingParticles.FIRE_IMPACT,
+                CastingParticles.WIND_MAGIC_EFFECT)) {
+            event.registerSpecial(particle.get(), (type, world, x, y, z, dx, dy, dz) -> {
+                spawn(world, particle.getId(), new Vec3(x, y, z), Color.WHITE, world.getGameTime());
+                return null;
+            });
+        }
+        event.registerSpecial(CastingParticles.LIGHTNING_SHAKE.get(), (type, world, x, y, z, dx, dy, dz) -> {
+            DirtWallRenderer.lightningShake(world, new Vec3(x, y, z));
+            return null;
+        });
+        event.registerSpecial(CastingParticles.THUNDER_IMPACT.get(), (type, world, x, y, z, dx, dy, dz) -> {
+            spawn(world, CastingParticles.THUNDER_IMPACT.getId(), new Vec3(x, y, z), Color.WHITE, world.getGameTime());
+            return null;
+        });
+        event.registerSpecial(CastingParticles.VOID_IMPACT.get(), (type, world, x, y, z, dx, dy, dz) -> {
+            spawn(world, CastingParticles.VOID_IMPACT.getId(), new Vec3(x, y, z), Color.WHITE, world.getGameTime());
+            return null; // Particle Storm owns the emitter and its particles.
+        });
     }
 
     @SubscribeEvent
@@ -106,33 +134,33 @@ public final class CastingParticleRenderer {
                     || (minecraft.options.particles().get() == ParticleStatus.DECREASED
                         && currentLevel.random.nextBoolean()))
                     continue;
-                spawn(currentLevel, effect, origin, color, now);
+                spawn(currentLevel, effect.id(), origin, color, now);
             }
         }
         CHARGES.keySet().retainAll(active);
     }
 
     // #anchor Client : Particle Storm Boundary And Bounded Emitters
-    private static void spawn(@Nonnull ClientLevel currentLevel, Effect effect, @Nonnull Vec3 origin, Color color,
+    static void spawn(@Nonnull ClientLevel currentLevel, @Nonnull ResourceLocation id, @Nonnull Vec3 origin, Color color,
         long now) {
         var engine = MolangParticleEngine.INSTANCE;
-        if (!engine.id2Emitter().containsKey(effect.id()) || !engine.id2Particle().containsKey(effect.id())) {
-            if (REPORTED.add(effect.id()))
+        if (!engine.id2Emitter().containsKey(id) || !engine.id2Particle().containsKey(id)) {
+            if (REPORTED.add(id))
                 LogUtils.getLogger().error("Missing casting particle definition {}. Check resource reload errors.",
-                    effect.id());
+                    id);
             return;
         }
         if (EMISSIONS.size() >= MAX_EMITTERS)
             return;
         try {
-            var emitter = new PresetVarsParticleEmitter(currentLevel, origin, effect.id(), false,
+            var emitter = new PresetVarsParticleEmitter(currentLevel, origin, id, false,
                 new Variable("variable.color.r", color.red()), new Variable("variable.color.g", color.green()),
                 new Variable("variable.color.b", color.blue()), new Variable("variable.color.a", color.alpha()));
             engine.addEmitter(emitter);
             EMISSIONS.addLast(new Emission(emitter, now + EMITTER_TICKS));
         } catch (RuntimeException exception) {
-            if (REPORTED.add(effect.id()))
-                LogUtils.getLogger().error("Cannot create casting particle {}", effect.id(), exception);
+            if (REPORTED.add(id))
+                LogUtils.getLogger().error("Cannot create casting particle {}", id, exception);
         }
     }
 }

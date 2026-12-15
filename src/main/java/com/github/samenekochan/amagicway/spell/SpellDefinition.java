@@ -9,7 +9,7 @@ import net.minecraft.world.InteractionHand;
 
 // #anchor Spell : Definition And Execution Boundary
 /**
- * Server-side spell data. IDs include the owning mod's namespace, for example
+ * Common spell data. IDs include the owning mod's namespace, for example
  * {@code amw:fireball} or {@code another_mod:fireball}. Presentation remains in
  * the HUD resource files.
  */
@@ -18,10 +18,32 @@ public record SpellDefinition(ResourceLocation id, List<String> attributes, Stri
 
     @FunctionalInterface
     public interface Effect {
+        /** Server, once after accepting the charge. */
+        default void onStart(Charge charge) {
+        }
+
+        /** Server, while charging and while holding a ready spell. */
+        default void onCastingTick(Charge charge) {
+        }
+
+        /** Local client only. Submit transient visuals without changing the world. */
+        default void onPreview(SpellPreview preview) {
+        }
+
+        /** Server, once when an accepted charge ends without a successful cast. */
+        default void onCancel(Charge charge, CastingService.ReleaseResult reason) {
+        }
+
         /**
          * Return false if nothing was cast. Soul accounting belongs to CastingService.
          */
         boolean cast(ServerPlayer player, InteractionHand hand);
+    }
+
+    public record Charge(ServerPlayer player, InteractionHand hand, CastingParameters parameters, int elapsedTicks) {
+        public boolean ready() {
+            return elapsedTicks >= parameters.chargeTicks();
+        }
     }
 
     public SpellDefinition {

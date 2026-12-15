@@ -81,17 +81,58 @@ ready, then release. A default staff and grimore with no player bonuses require
 
 ### Effect contract
 
-The last constructor argument is a server callback. It receives the caster and
-the hand holding the casting item. The example returns the result of
+The last constructor argument is a `SpellDefinition.Effect`. Its only required
+method, `cast`, receives the server player and the hand holding the casting item.
+The example returns the result of
 `player.addEffect`, so the spell succeeds only when the effect changes.
 
-- Early release and insufficient soul skip the callback.
+- Early release and insufficient soul skip `cast`.
 - AMW charges soul before calling the effect. Return `true` to confirm the cast
   and apply normal durability, cooldown and release feedback.
 - Returning `false` or throwing a `RuntimeException` refunds the spell cost and
   skips success feedback, durability and cooldown. AMW logs exceptions.
   Validate prerequisites before modifying the world. A refund cannot undo
   changes your callback has already made.
+
+### Optional charging and preview hooks
+
+Existing lambdas still work. Implement `SpellDefinition.Effect` to override any
+of the following default methods. Register the spell on both sides during common
+setup. Keep the effect free of client-only class references so a dedicated
+server can load it.
+
+| Method | When it runs |
+| --- | --- |
+| `onStart(SpellDefinition.Charge charge)` | Once on the server when charging starts. Waiting for cooldown does not count. |
+| `onCastingTick(SpellDefinition.Charge charge)` | Each active server tick, including time held after `charge.ready()` becomes true. |
+| `onPreview(SpellPreview frame)` | Each rendered frame for the caster during server-confirmed charging and ready phases. |
+| `onCancel(SpellDefinition.Charge charge, CastingService.ReleaseResult reason)` | Once on the server if an accepted charge ends without success. |
+
+The registered effect is shared across players. Keep player-specific state
+separate and release it on success and cancellation. A start or tick exception
+interrupts the charge. The other cancellation reasons are `TOO_EARLY`,
+`INSUFFICIENT_SOUL` and `EFFECT_FAILED`. A successful cast skips `onCancel`.
+
+For a placement preview, add this method to an effect implementation. Import
+`SpellPreview` from the AMW spell package and `AABB`, `BlockHitResult` and
+`HitResult` from `net.minecraft.world.phys`.
+
+```java
+@Override
+public void onPreview(SpellPreview frame) {
+    var hit = frame.player().pick(6, frame.partialTick(), false);
+    if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
+        var pos = block.getBlockPos().relative(block.getDirection());
+        frame.drawing().box(new AABB(pos), 0xff50ff70);
+    }
+}
+```
+
+Draw in world coordinates using ARGB colors. Use `frame.drawing().line(from, to, color)`
+for trajectory segments. The frame and its drawing operations expire at the end of
+the callback. Read `frame.state().progress()` for confirmed progress. The preview
+never supplies a target to the server. Recompute the target in `cast` and check
+reach, permissions and placement conditions before changing blocks.
 
 ## Example: balance an existing spell
 
@@ -169,3 +210,58 @@ Because the registry is immutable during gameplay, a charged spell cannot change
 its cost or effect halfway through a session. Configuration that changes policies
 must be applied during setup and requires restarting the game/server. Server
 casting remains authoritative even if a client has different presentation data.
+
+## Spell scrolls
+
+Attach the `amw:spell_scroll` component to any item. Its value is one complete
+spell ID. For example, these stacks identify the same spell.
+
+```mcfunction
+/give @s amw:fireball_scroll
+/give @s minecraft:paper[amw:spell_scroll="amw:fireball"]
+```
+
+Use `SpellScrolls.id(stack)` to read the stored ID and `SpellScrolls.resolve(stack)`
+to obtain the effective definition, including replacements. Hidden spells still
+resolve on existing items. Disabled or missing spells keep their IDs but do
+not resolve. The component itself grants no right-click casting action.
+
+`SpellScrolls.create(id)` returns the original AMW scroll when available.
+Other IDs use `amw:spell_scroll` with the same component. Provide a translation
+like `spell.example.fireball` for the generic scroll name. Only discoverable
+spells appear as scrolls in the Ingredients tab. For custom artwork, put the
+component on your own item with its own model.
+
+## Tables and item components
+
+The Magic Learning Station lists discoverable spells in grade and ID order.
+The server checks the station, distance, nearby bookshelves and ingredients
+again when a player crafts a scroll. Grades 0 through 4 require 0, 7, 13, 19
+and 25 ordinary bookshelves respectively within two blocks on each axis.
+Creative players bypass the material and bookshelf requirements.
+
+The Spell Binding Table accepts any stack with `amw:spell_book`. A fresh book
+has one available slot. Each `amw:spell_paper` opens one more, up to the book's
+capacity. A scroll fills the first empty slot within the book's grade range.
+Right-click a spell to extract it. Later spells shift forward and unused
+capacity appears as trailing `amw:none` entries. Drag an icon to insert it
+before or after another spell. The mouse wheel turns pages during a drag.
+Set `amw:locked_slots=[0,2]` to prevent extraction of the first and third
+spells. Locks and the selection follow individual spells through reordering,
+even when two spells have the same ID. Removing the selected spell selects
+its successor, or the last remaining spell when there is no successor.
+
+The learning station reads an optional translation key for each description.
+For example, `example:arc` uses `spell.example.arc.description`.
+
+The Magic Reinforcement Table reads upgrade paths from the destination book's
+**default item components**. For example, the Basic Spell Book has
+`amw:reinforcement={cost:3,from:["minecraft:writable_book"]}`. A valid upgrade
+preserves the name, lore, spells, selection, locks and allocated bonuses.
+
+Set `amw:attribute_points` on a non-stackable item to allow attribute upgrades.
+Each point costs three lapis lazuli and adds five soul capacity (up to 50) or
+one elemental point (up to five per element). The `amw:allocations` component
+stores the resulting bonuses separately from the item's base modifiers.
+Armor bonuses apply in the corresponding armor slot. Other items apply their
+bonuses while held in either hand.

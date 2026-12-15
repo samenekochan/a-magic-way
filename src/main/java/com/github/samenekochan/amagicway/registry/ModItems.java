@@ -3,8 +3,13 @@ package com.github.samenekochan.amagicway.registry;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.item.CastingWeaponStats;
 import com.github.samenekochan.amagicway.item.CastingWeaponBehavior;
+import com.github.samenekochan.amagicway.item.SpellBookItem;
+import com.github.samenekochan.amagicway.table.Reinforcement;
 import com.github.samenekochan.amagicway.item.SpellBookStats;
 import com.github.samenekochan.amagicway.item.SpellBookContents;
+import com.github.samenekochan.amagicway.item.SpellScrollItem;
+import com.github.samenekochan.amagicway.item.SpellScrolls;
+import com.github.samenekochan.amagicway.spell.SpellRegistry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -49,6 +54,18 @@ public class ModItems {
 
     // #endregion
 
+    // #region Spell Scrolls
+
+    // #anchor Items : Spell Paper And Scrolls
+    @SuppressWarnings("null")
+    public static final DeferredItem<Item> SPELL_PAPER = ITEMS_REGISTRY.registerSimpleItem("spell_paper",
+        new Item.Properties().stacksTo(1));
+    public static final DeferredItem<SpellScrollItem> SPELL_SCROLL = ITEMS_REGISTRY.register("spell_scroll",
+        () -> new SpellScrollItem(new Item.Properties().stacksTo(1)));
+    public static final Map<ResourceLocation, DeferredItem<SpellScrollItem>> SCROLLS = registerScrolls();
+
+    // #endregion
+
     // #region Wands and Staves
 
     // #anchor Items : Casting Weapons
@@ -78,85 +95,85 @@ public class ModItems {
 
     // #anchor Items : Spell Books
     public static final List<DeferredItem<Item>> SPELL_BOOKS = registerSpellBooks(List.of(
-        new BookDefinition("alchemist_journal_part_1",
+        new BookDefinition("alchemist_journal_part_1", Reinforcement.from(10, "amw:basic_spell_book"),
             new SpellBookStats(3, List.of("creation", "restoration", "conjuration", "destruction", "transmutation"),
                 List.of("destruction", "restoration"), List.of("create"), 0, 2),
             20, Map.of()),
-        new BookDefinition("alchemist_journal_part_2",
+        new BookDefinition("alchemist_journal_part_2", Reinforcement.from(20, "amw:alchemist_journal_part_1"),
             new SpellBookStats(6, List.of("creation", "restoration", "conjuration", "destruction", "transmutation"),
                 List.of(), List.of("create"), 0, 3),
             30, Map.of("soul_capacity", 15.0)),
-        new BookDefinition("basic_spell_book",
+        new BookDefinition("basic_spell_book", Reinforcement.from(3, "minecraft:writable_book"),
             new SpellBookStats(1,
                 List.of("creation", "restoration", "conjuration", "destruction", "transmutation", "manipulation"),
                 List.of(), List.of("action", "curse", "create", "enchance", "summon", "combat"), 0, 0),
             10, Map.of()),
-        new BookDefinition("book_of_dharma",
+        new BookDefinition("book_of_dharma", Reinforcement.from(19, "amw:magic_research_book"),
             new SpellBookStats(6, List.of("creation", "restoration", "conjuration"),
                 List.of("destruction", "dark", "transmutation"),
                 List.of("action", "create", "enchance", "summon", "combat"), 0, 3),
             20, Map.of("light_magic", 1.0)),
-        new BookDefinition("book_of_witchcraft",
+        new BookDefinition("book_of_witchcraft", Reinforcement.from(7, "amw:basic_spell_book"),
             new SpellBookStats(3, List.of("creation", "restoration", "conjuration", "destruction", "transmutation"),
                 List.of(), List.of("curse"), 0, 2),
             30, Map.of("dark_magic", 1.0)),
-        new BookDefinition("grimore",
+        new BookDefinition("grimore", Reinforcement.from(19, "amw:magic_research_book"),
             new SpellBookStats(5,
                 List.of("creation", "restoration", "conjuration", "destruction", "transmutation", "manipulation",
                     "nature", "fire", "void", "dark", "light", "ice", "thunder", "water"),
                 List.of(), List.of("action", "curse", "create", "enchance", "summon", "combat"), 0, 3),
             20, Map.of()),
-        new BookDefinition("holy_book",
+        new BookDefinition("holy_book", Reinforcement.from(25, "amw:book_of_dharma", "amw:grimore"),
             new SpellBookStats(9, List.of("restoration", "light"), List.of("destruction", "dark", "void"),
                 List.of("enchance", "create", "summon"), 0, 4),
             20, Map.of("soul_capacity", 15.0, "light_magic", 2.0)),
-        new BookDefinition("magic_research_book",
+        new BookDefinition("magic_research_book", Reinforcement.from(9, "amw:basic_spell_book"),
             new SpellBookStats(3, List.of("creation", "restoration", "conjuration", "destruction", "transmutation"),
                 List.of(), List.of("action", "curse", "create", "enchance", "summon", "combat"), 0, 1),
             10, Map.of()),
-        new BookDefinition("manuscript",
+        new BookDefinition("manuscript", Reinforcement.from(50, "amw:sacred_book"),
             new SpellBookStats(9,
                 List.of("creation", "restoration", "conjuration", "destruction", "manipulation", "transmutation"),
                 List.of(), List.of("action", "curse", "create", "enchance", "summon", "combat"), 3, 4),
             40, Map.of("soul_capacity", 55.0)),
-        new BookDefinition("naturalist_guidance",
+        new BookDefinition("naturalist_guidance", Reinforcement.from(18, "amw:summoner_tale", "amw:wizard_knowledge_volume_1", "amw:alchemist_journal_part_1"),
             new SpellBookStats(5, List.of("nature"), List.of(),
                 List.of("action", "curse", "create", "enchance", "summon", "combat"), 0, 2),
             30, Map.of("soul_capacity", 5.0, "nature_magic", 1.0)),
-        new BookDefinition("pyromancer_spell_book",
+        new BookDefinition("pyromancer_spell_book", Reinforcement.from(27, "amw:alchemist_journal_part_2", "amw:naturalist_guidance", "amw:wizard_knowledge_volume_2", "amw:grimore"),
             new SpellBookStats(7, List.of("fire"), List.of(),
                 List.of("action", "curse", "create", "enchance", "summon", "combat"), 0, 3),
             40, Map.of("soul_capacity", 25.0, "fire_magic", 2.0)),
-        new BookDefinition("sacred_book",
+        new BookDefinition("sacred_book", Reinforcement.from(22, "amw:alchemist_journal_part_2", "amw:grimore"),
             new SpellBookStats(8, List.of("dark", "light"), List.of("restoration"),
                 List.of("action", "curse", "create", "enchance", "summon"), 1, 3),
             30, Map.of("soul_capacity", 5.0, "dark_magic", 1.0, "light_magic", 1.0)),
-        new BookDefinition("sorcerer_spell_book",
+        new BookDefinition("sorcerer_spell_book", Reinforcement.from(29, "amw:wicked_book", "amw:wizard_knowledge_volume_2", "amw:grimore"),
             new SpellBookStats(8, List.of("creation", "restoration", "conjuration", "destruction", "transmutation"),
                 List.of(), List.of("enchance", "action", "create"), 1, 3),
             40, Map.of("soul_capacity", 35.0)),
-        new BookDefinition("summoner_tale",
+        new BookDefinition("summoner_tale", Reinforcement.from(5, "amw:basic_spell_book"),
             new SpellBookStats(3, List.of("creation", "conjuration"), List.of("destruction", "restoration"),
                 List.of("summon"), 0, 2),
             20, Map.of()),
-        new BookDefinition("theory_of_darkness",
+        new BookDefinition("theory_of_darkness", Reinforcement.from(22, "amw:wicked_book", "amw:naturalist_guidance"),
             new SpellBookStats(7, List.of("dark", "void"), List.of("nature", "fire", "light", "ice"),
                 List.of("action", "curse", "create", "enchance", "summon", "combat"), 0, 3),
             40, Map.of("soul_capacity", 5.0, "dark_magic", 1.0, "void_magic", 1.0)),
-        new BookDefinition("wicked_book",
+        new BookDefinition("wicked_book", Reinforcement.from(17, "amw:book_of_witchcraft", "amw:summoner_tale", "amw:wizard_knowledge_volume_1"),
             new SpellBookStats(5,
                 List.of("creation", "restoration", "conjuration", "destruction", "transmutation", "manipulation"),
                 List.of(), List.of("action", "curse", "enchance"), 0, 3),
             30, Map.of("dark_magic", 1.0)),
-        new BookDefinition("wizard_knowledge_volume_1",
+        new BookDefinition("wizard_knowledge_volume_1", Reinforcement.from(12, "amw:basic_spell_book"),
             new SpellBookStats(3, List.of("creation", "conjuration", "destruction", "transmutation", "restoration"),
                 List.of(), List.of("action"), 0, 2),
             20, Map.of()),
-        new BookDefinition("wizard_knowledge_volume_2",
+        new BookDefinition("wizard_knowledge_volume_2", Reinforcement.from(20, "amw:wizard_knowledge_volume_1"),
             new SpellBookStats(6, List.of("creation", "conjuration", "destruction", "restoration", "transmutation"),
                 List.of(), List.of("action"), 0, 3),
             30, Map.of("soul_capacity", 15.0)),
-        new BookDefinition("zeus_archive_book",
+        new BookDefinition("zeus_archive_book", Reinforcement.from(28, "amw:alchemist_journal_part_2", "amw:wizard_knowledge_volume_2"),
             new SpellBookStats(9, List.of("thunder"), List.of(),
                 List.of("action", "curse", "create", "enchance", "summon", "combat"), 0, 4),
             40, Map.of("soul_capacity", 10.0, "thunder_magic", 2.0))));
@@ -178,20 +195,47 @@ public class ModItems {
 
     // #endregion
 
+    // #region Rings
+
+    // #anchor Items : Rings
+    public static final DeferredItem<Item> WIZARD_RING = registerRing("wizard_ring", 15);
+    public static final DeferredItem<Item> SOUL_CATCHER_RING = registerRing("soul_catcher_ring", 5);
+
+    // #endregion
+
     // #region Creative Tabs
 
     // #anchor ItemMap : Creative Tabs
     private static final Map<ResourceKey<CreativeModeTab>, List<DeferredItem<Item>>> TAB_ITEMS = Map.of(
         CreativeModeTabs.INGREDIENTS,
-        Stream.concat(Stream.concat(MAGIC_ESSENCES.stream(), BONES.stream()), Stream.of(INFUSED_ELECTRO_BOTTLE))
-            .toList(),
+        Stream.concat(Stream.concat(MAGIC_ESSENCES.stream(), BONES.stream()),
+            Stream.of(INFUSED_ELECTRO_BOTTLE, SPELL_PAPER)).toList(),
         CreativeModeTabs.COMBAT,
-        Stream.of(CASTING_WEAPONS.stream(), SPELL_BOOKS.stream(), Stream.of(SPELLSWORD, TRAINING_SPELLSWORD))
+        Stream.of(CASTING_WEAPONS.stream(), SPELL_BOOKS.stream(),
+            Stream.of(SPELLSWORD, TRAINING_SPELLSWORD, WIZARD_RING, SOUL_CATCHER_RING))
             .flatMap(items -> items).toList());
 
     // #endregion
 
     // #region Registration Helpers
+
+    @SuppressWarnings("null")
+    private static DeferredItem<Item> registerRing(String id, int points) {
+        return ITEMS_REGISTRY.register(id, () -> new Item(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.ATTRIBUTE_POINTS.get(), points)));
+    }
+
+    // #anchor ItemRegistration : Original Scroll IDs
+    @SuppressWarnings("null")
+    private static Map<ResourceLocation, DeferredItem<SpellScrollItem>> registerScrolls() {
+        var scrolls = new java.util.LinkedHashMap<ResourceLocation, DeferredItem<SpellScrollItem>>();
+        for (String path : ScrollCatalog.PATHS) {
+            var id = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, path);
+            scrolls.put(id, ITEMS_REGISTRY.register(path + "_scroll", () -> new SpellScrollItem(
+                new Item.Properties().stacksTo(1).component(ModDataComponents.SPELL_SCROLL.get(), id))));
+        }
+        return Map.copyOf(scrolls);
+    }
 
     // #anchor ItemRegistration : Magic Equipment
     @SuppressWarnings("null") // Registration suppliers run after component types have been registered.
@@ -206,12 +250,12 @@ public class ModItems {
                 .component(ModDataComponents.ATTRIBUTE_POINTS.get(), points)));
     }
 
-    private record BookDefinition(String id, SpellBookStats stats, int points, Map<String, Double> attributes) {
+    private record BookDefinition(String id, Reinforcement upgrade, SpellBookStats stats, int points, Map<String, Double> attributes) {
     }
 
     @SuppressWarnings("null") // Definitions and their attribute names come from the original item data above.
     private static List<DeferredItem<Item>> registerSpellBooks(List<BookDefinition> definitions) {
-        return definitions.stream().map(definition -> ITEMS_REGISTRY.register(definition.id(), () -> {
+        return definitions.stream().map(definition -> ITEMS_REGISTRY.<Item>register(definition.id(), () -> {
             ItemAttributeModifiers.Builder attributes = ItemAttributeModifiers.builder();
             definition.attributes().forEach((name, amount) -> {
                 var attribute = name.equals("soul_capacity") ? ModAttributes.SOUL_CAPACITY
@@ -222,7 +266,8 @@ public class ModItems {
                         AttributeModifier.Operation.ADD_VALUE),
                     EquipmentSlotGroup.HAND);
             });
-            return new Item(new Item.Properties().stacksTo(1).attributes(attributes.build())
+            return new SpellBookItem(new Item.Properties().stacksTo(1).attributes(attributes.build())
+                .component(ModDataComponents.REINFORCEMENT.get(), definition.upgrade())
                 .component(ModDataComponents.SPELL_BOOK.get(), definition.stats())
                 .component(ModDataComponents.SPELL_BOOK_CONTENTS.get(), SpellBookContents.EMPTY)
                 .component(ModDataComponents.ATTRIBUTE_POINTS.get(), definition.points()));
@@ -258,6 +303,10 @@ public class ModItems {
     @SuppressWarnings("null")
     public static void TabPush(BuildCreativeModeTabContentsEvent event) {
         TAB_ITEMS.getOrDefault(event.getTabKey(), List.of()).forEach(item -> event.accept(item));
+        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            for (var spell : SpellRegistry.INSTANCE.discoverable())
+                event.accept(SpellScrolls.create(spell.id()));
+        }
     }
     // #endregion
 }

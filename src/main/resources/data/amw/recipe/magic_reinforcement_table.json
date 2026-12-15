@@ -1,0 +1,29 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:magic_reinforcement_table"
+        }
+    ],
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "pattern": [
+        "XXX",
+        "YZY",
+        "YZY"
+    ],
+    "key": {
+        "X": {
+            "item": "minecraft:iron_ingot"
+        },
+        "Y": {
+            "item": "minecraft:gold_ingot"
+        },
+        "Z": {
+            "tag": "minecraft:planks"
+        }
+    },
+    "result": {
+        "id": "amw:magic_reinforcement_table"
+    }
+}

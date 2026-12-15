@@ -12,7 +12,7 @@ import net.minecraft.network.codec.StreamCodec;
  */
 public record CastingHudState(Phase phase, int progressSteps, double soulCost) {
     public enum Phase {
-        IDLE, CHARGING, READY, COOLDOWN, LOCKED
+        IDLE, CHARGING, READY, COOLDOWN, LOCKED, SPELL_DURATION
     }
 
     public static final int FULL_PROGRESS = 99;
@@ -46,7 +46,7 @@ public record CastingHudState(Phase phase, int progressSteps, double soulCost) {
         steps = switch (phase) {
         case READY -> FULL_PROGRESS;
         case CHARGING -> Math.min(steps, FULL_PROGRESS - 1);
-        case COOLDOWN -> steps;
+        case COOLDOWN, SPELL_DURATION -> steps;
         case IDLE, LOCKED -> 0;
         };
         return new CastingHudState(phase, steps, soulCost);

@@ -1,0 +1,266 @@
+{
+    "parent": "minecraft:block/block",
+    "textures": {
+        "particle": "amagicway:block/magic_learning_station_plank",
+        "plank": "amagicway:block/magic_learning_station_plank",
+        "cloth": "amagicway:block/magic_learning_station_cloth"
+    },
+    "elements": [
+        {
+            "from": [
+                2,
+                0,
+                2
+            ],
+            "to": [
+                14,
+                3,
+                14
+            ],
+            "faces": {
+                "north": {
+                    "uv": [
+                        2,
+                        1,
+                        14,
+                        4
+                    ],
+                    "texture": "#plank"
+                },
+                "east": {
+                    "uv": [
+                        2,
+                        1,
+                        14,
+                        4
+                    ],
+                    "texture": "#plank"
+                },
+                "south": {
+                    "uv": [
+                        2,
+                        1,
+                        14,
+                        4
+                    ],
+                    "texture": "#plank"
+                },
+                "west": {
+                    "uv": [
+                        2,
+                        1,
+                        14,
+                        4
+                    ],
+                    "texture": "#plank"
+                },
+                "up": {
+                    "uv": [
+                        14,
+                        14,
+                        2,
+                        2
+                    ],
+                    "texture": "#plank"
+                },
+                "down": {
+                    "uv": [
+                        14,
+                        14,
+                        2,
+                        2
+                    ],
+                    "texture": "#plank"
+                }
+            }
+        },
+        {
+            "from": [
+                0,
+                8,
+                0
+            ],
+            "to": [
+                16,
+                14,
+                16
+            ],
+            "faces": {
+                "north": {
+                    "uv": [
+                        8,
+                        0,
+                        16,
+                        3
+                    ],
+                    "texture": "#cloth"
+                },
+                "east": {
+                    "uv": [
+                        8,
+                        0,
+                        16,
+                        3
+                    ],
+                    "texture": "#cloth"
+                },
+                "south": {
+                    "uv": [
+                        8,
+                        0,
+                        16,
+                        3
+                    ],
+                    "texture": "#cloth"
+                },
+                "west": {
+                    "uv": [
+                        8,
+                        0,
+                        16,
+                        3
+                    ],
+                    "texture": "#cloth"
+                },
+                "up": {
+                    "uv": [
+                        8,
+                        8,
+                        0,
+                        0
+                    ],
+                    "texture": "#cloth"
+                },
+                "down": {
+                    "uv": [
+                        16,
+                        16,
+                        0,
+                        0
+                    ],
+                    "texture": "#plank"
+                }
+            }
+        },
+        {
+            "from": [
+                0,
+                1,
+                0
+            ],
+            "to": [
+                16,
+                8,
+                16
+            ],
+            "faces": {
+                "north": {
+                    "uv": [
+                        8,
+                        3,
+                        16,
+                        6.5
+                    ],
+                    "texture": "#cloth"
+                },
+                "east": {
+                    "uv": [
+                        8,
+                        3,
+                        16,
+                        6.5
+                    ],
+                    "texture": "#cloth"
+                },
+                "south": {
+                    "uv": [
+                        8,
+                        3,
+                        16,
+                        6.5
+                    ],
+                    "texture": "#cloth"
+                },
+                "west": {
+                    "uv": [
+                        8,
+                        3,
+                        16,
+                        6.5
+                    ],
+                    "texture": "#cloth"
+                }
+            }
+        },
+        {
+            "from": [
+                4,
+                3,
+                4
+            ],
+            "to": [
+                12,
+                8,
+                12
+            ],
+            "faces": {
+                "north": {
+                    "uv": [
+                        4,
+                        3,
+                        12,
+                        8
+                    ],
+                    "texture": "#plank"
+                },
+                "east": {
+                    "uv": [
+                        4,
+                        3,
+                        12,
+                        8
+                    ],
+                    "texture": "#plank"
+                },
+                "south": {
+                    "uv": [
+                        4,
+                        7,
+                        12,
+                        12
+                    ],
+                    "texture": "#plank"
+                },
+                "west": {
+                    "uv": [
+                        4,
+                        7,
+                        12,
+                        12
+                    ],
+                    "texture": "#plank"
+                },
+                "up": {
+                    "uv": [
+                        12,
+                        12,
+                        4,
+                        4
+                    ],
+                    "texture": "#plank"
+                },
+                "down": {
+                    "uv": [
+                        12,
+                        12,
+                        4,
+                        4
+                    ],
+                    "texture": "#plank"
+                }
+            }
+        }
+    ],
+    "render_type": "minecraft:cutout",
+    "ambientocclusion": false
+}

@@ -1,0 +1,25 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:mage_hat"
+        }
+    ],
+    "type": "minecraft:crafting_shaped",
+    "category": "equipment",
+    "pattern": [
+        "XYX",
+        "X X"
+    ],
+    "key": {
+        "X": {
+            "tag": "minecraft:wool"
+        },
+        "Y": {
+            "item": "amw:magic_essence"
+        }
+    },
+    "result": {
+        "id": "amw:mage_hat"
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:magic_learning_station"
+        }
+    ],
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "pattern": [
+        " X ",
+        "YZY",
+        "WWW"
+    ],
+    "key": {
+        "X": {
+            "item": "minecraft:book"
+        },
+        "Y": {
+            "item": "minecraft:gold_ingot"
+        },
+        "Z": {
+            "tag": "minecraft:wool"
+        },
+        "W": {
+            "tag": "minecraft:wooden_slabs"
+        }
+    },
+    "result": {
+        "id": "amw:magic_learning_station"
+    }
+}

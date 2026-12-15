@@ -1,0 +1,19 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "category": "equipment",
+    "pattern": [
+        " Y",
+        "X "
+    ],
+    "key": {
+        "X": {
+            "tag": "minecraft:planks"
+        },
+        "Y": {
+            "item": "minecraft:stick"
+        }
+    },
+    "result": {
+        "id": "amw:wand"
+    }
+}

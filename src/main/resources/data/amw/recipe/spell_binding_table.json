@@ -1,0 +1,29 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:spell_binding_table"
+        }
+    ],
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "pattern": [
+        " X ",
+        "YZY",
+        "ZZZ"
+    ],
+    "key": {
+        "X": {
+            "item": "minecraft:lapis_lazuli"
+        },
+        "Y": {
+            "item": "minecraft:amethyst_shard"
+        },
+        "Z": {
+            "item": "minecraft:crying_obsidian"
+        }
+    },
+    "result": {
+        "id": "amw:spell_binding_table"
+    }
+}

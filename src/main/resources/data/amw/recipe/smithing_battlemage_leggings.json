@@ -1,0 +1,25 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:battlemage_leggings"
+        },
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:mage_leggings"
+        }
+    ],
+    "type": "minecraft:smithing_transform",
+    "template": {
+        "item": "minecraft:netherite_upgrade_smithing_template"
+    },
+    "base": {
+        "item": "amw:mage_leggings"
+    },
+    "addition": {
+        "item": "minecraft:netherite_ingot"
+    },
+    "result": {
+        "id": "amw:battlemage_leggings"
+    }
+}

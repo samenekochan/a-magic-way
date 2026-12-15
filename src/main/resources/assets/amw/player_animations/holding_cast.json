@@ -1,0 +1,41 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"holding_cast": {
+			"animation_length": 27.5,
+			"loop": "hold_on_last_frame",
+			"bones": {
+				"left_arm": {
+					"rotation": {
+						"0.0": [0, 0, 0],
+						"0.25": ["-97.2776", "10.4909", "-55.8494"]
+					},
+					"position": {
+						"0.0": [0, 0, 0],
+						"0.25": [0, -2, -1]
+					}
+				},
+				"right_arm": {
+					"rotation": {
+						"0.0": [0, 0, 0],
+						"0.25": [
+							"-62.9049 + math.pow(math.random(-10, 10)/10, 3)",
+							"-23.3345",
+							"40.6771 + math.pow(math.random(-10, 10)/10, 3)*4"
+						]
+					},
+					"position": {
+						"0.0": [0, 0, 0],
+						"0.25": [-1, -1, 0]
+					}
+				},
+				"right_item": {
+					"rotation": {
+						"0.0": [0, 0, 0],
+						"0.25": [12.5, 0, 0]
+					}
+				}
+			}
+		}
+	}
+}

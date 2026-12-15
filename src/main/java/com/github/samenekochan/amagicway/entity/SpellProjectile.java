@@ -1,0 +1,107 @@
+package com.github.samenekochan.amagicway.entity;
+
+import com.github.samenekochan.amagicway.registry.ModEntities;
+import com.github.samenekochan.amagicway.spell.ElementalSpells;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
+
+// #anchor Entities : Basic spell projectiles
+@SuppressWarnings("null")
+public final class SpellProjectile extends ThrowableProjectile {
+    private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(SpellProjectile.class,
+        EntityDataSerializers.INT);
+    private final double gravity;
+    private boolean armed;
+    private double power;
+    private double radiusBonus;
+
+    public void configure(double power, double radiusBonus, boolean linear) {
+        armed = true;
+        this.power = power;
+        this.radiusBonus = radiusBonus;
+        setNoGravity(linear);
+    }
+
+    public SpellProjectile(EntityType<? extends SpellProjectile> type, Level level, double gravity) {
+        super(type, level);
+        this.gravity = gravity;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(VARIANT, 0);
+    }
+
+    public boolean waterOrb() {
+        return entityData.get(VARIANT) == 1;
+    }
+
+    public void setWaterOrb(boolean water) {
+        entityData.set(VARIANT, water ? 1 : 0);
+    }
+
+    @Override
+    protected double getDefaultGravity() {
+        return gravity;
+    }
+
+    @Override
+    public void tick() {
+        var velocity = getDeltaMovement();
+        super.tick();
+        if (isNoGravity())
+            setDeltaMovement(velocity);
+        if (level().isClientSide && getType() == ModEntities.ORB_DUMMY.get())
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0, 0);
+        if (!level().isClientSide && !isRemoved() && tickCount >= 200) {
+            if (armed && isNoGravity())
+                ElementalSpells.impact(this, position(), power, radiusBonus);
+            discard();
+        }
+    }
+
+    @Override
+    protected void onHit(HitResult hit) {
+        super.onHit(hit);
+        if (!level().isClientSide && !isRemoved()) {
+            if (armed) {
+                if (getType() == ModEntities.MAGIC_ICICLE.get() && hit instanceof EntityHitResult direct)
+                    ElementalSpells.pierce(this, direct.getEntity());
+                ElementalSpells.impact(this, hit.getLocation(), power, radiusBonus);
+            }
+            discard();
+        }
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < 128 * 128;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Variant", entityData.get(VARIANT));
+        tag.putInt("Age", tickCount);
+        tag.putBoolean("Armed", armed);
+        tag.putDouble("Power", power);
+        tag.putDouble("RadiusBonus", radiusBonus);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setWaterOrb(tag.getInt("Variant") == 1);
+        tickCount = tag.getInt("Age");
+        armed = tag.getBoolean("Armed");
+        power = tag.getDouble("Power");
+        radiusBonus = tag.getDouble("RadiusBonus");
+    }
+}

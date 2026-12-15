@@ -20,6 +20,7 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 public final class FirstPersonCasting {
     private static LocalPlayer owner;
     private static int lastRelease;
+    private static int holdStart = -1;
     private static int chargeStart = -1;
     private static int releaseStart = -1;
     private static InteractionHand hand = InteractionHand.MAIN_HAND;
@@ -39,6 +40,7 @@ public final class FirstPersonCasting {
         var player = Minecraft.getInstance().player;
         if (player != owner) {
             owner = player;
+            holdStart = -1;
             lastRelease = player == null ? 0 : player.getData(ModAttachments.CAST_RELEASE);
             chargeStart = releaseStart = -1;
             weapon = ItemStack.EMPTY;
@@ -59,10 +61,20 @@ public final class FirstPersonCasting {
         }
         lastRelease = released;
         if (!enabled || !player.isAlive() || player.isSpectator()) {
-            chargeStart = releaseStart = -1;
+            holdStart = chargeStart = releaseStart = -1;
             weapon = ItemStack.EMPTY;
             return;
         }
+        int holding = player.getData(ModAttachments.HOLDING_CAST);
+        if (holding != 0) {
+            if (holdStart < 0)
+                holdStart = player.tickCount;
+            hand = holding == 1 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+            weapon = player.getItemInHand(hand);
+            chargeStart = releaseStart = -1;
+            return;
+        }
+        holdStart = -1;
         if (CastingWeaponUse.isCastable(player)) {
             if (chargeStart < 0 || player.getUseItem() != weapon || player.getUsedItemHand() != hand) {
                 chargeStart = player.tickCount;
@@ -92,7 +104,10 @@ public final class FirstPersonCasting {
         String clip = null;
         double seconds = 0;
         boolean activeHand = event.getHand() == hand && held == weapon;
-        if (activeHand && chargeStart >= 0 && CastingWeaponUse.isCastable(player)) {
+        if (activeHand && holdStart >= 0) {
+            clip = BedrockItemAnimation.HOLD;
+            seconds = (player.tickCount - holdStart + event.getPartialTick()) / 20.0;
+        } else if (activeHand && chargeStart >= 0 && CastingWeaponUse.isCastable(player)) {
             clip = BedrockItemAnimation.CAST;
             seconds = (player.tickCount - chargeStart + event.getPartialTick()) / 20.0;
         } else if (activeHand && releaseStart >= 0) {

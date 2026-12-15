@@ -4,6 +4,7 @@
     "package": "com.github.samenekochan.amagicway.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": ["CastingWeaponStackMixin"],
+    "client": ["CastingCooldownMixin", "CastingItemUseMixin"],
     "injectors": {
         "defaultRequire": 1
     }

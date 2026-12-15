@@ -1,0 +1,25 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:battlemage_boots"
+        },
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:mage_boots"
+        }
+    ],
+    "type": "minecraft:smithing_transform",
+    "template": {
+        "item": "minecraft:netherite_upgrade_smithing_template"
+    },
+    "base": {
+        "item": "amw:mage_boots"
+    },
+    "addition": {
+        "item": "minecraft:netherite_ingot"
+    },
+    "result": {
+        "id": "amw:battlemage_boots"
+    }
+}

@@ -1,0 +1,44 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:battlemage_hat"
+        },
+        {
+            "type": "neoforge:item_exists",
+            "item": "amw:mage_hat"
+        }
+    ],
+    "parent": "minecraft:recipes/root",
+    "criteria": {
+        "has_material": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": {
+                "items": [
+                    {
+                        "items": [
+                            "amw:mage_hat"
+                        ]
+                    }
+                ]
+            }
+        },
+        "has_the_recipe": {
+            "trigger": "minecraft:recipe_unlocked",
+            "conditions": {
+                "recipe": "amw:smithing_battlemage_hat"
+            }
+        }
+    },
+    "requirements": [
+        [
+            "has_material",
+            "has_the_recipe"
+        ]
+    ],
+    "rewards": {
+        "recipes": [
+            "amw:smithing_battlemage_hat"
+        ]
+    }
+}

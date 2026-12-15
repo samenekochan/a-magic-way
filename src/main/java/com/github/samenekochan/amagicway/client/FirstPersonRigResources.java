@@ -109,6 +109,24 @@ public final class FirstPersonRigResources extends SimplePreparableReloadListene
         return data.rig().duration(BedrockItemAnimation.RELEASE);
     }
 
+    // #anchor First person : Swing around the hand before applying the source rig
+    static void swing(Matrix4f pose, int side, float progress) {
+        if (progress <= 0 || progress >= 1)
+            return;
+        double phase = Math.sqrt(progress) * Math.PI;
+        float arc = (float) Math.sin(phase);
+        float yaw = (float) Math.sin(progress * progress * Math.PI);
+        float rad = (float) Math.toRadians(1);
+        float x = side * 0.56f;
+        pose.translate(x - side * 0.4f * arc, -0.52f + 0.2f * (float) Math.sin(2 * phase),
+                -0.72f - 0.2f * (float) Math.sin(progress * Math.PI))
+            .rotateY(side * (45 - 20 * yaw) * rad)
+            .rotateZ(-side * 20 * arc * rad)
+            .rotateX(-80 * arc * rad)
+            .rotateY(-side * 45 * rad)
+            .translate(-x, 0.52f, 0.72f);
+    }
+
     @SuppressWarnings("null") // Minecraft supplies non-null model/render objects for a live hand event.
     public void draw(RenderHandEvent event, LocalPlayer player, ItemStack stack, String clip, double seconds) {
         var minecraft = Minecraft.getInstance();
@@ -124,6 +142,15 @@ public final class FirstPersonRigResources extends SimplePreparableReloadListene
         var matrices = event.getPoseStack();
         matrices.pushPose();
         try {
+            if (clip == null) {
+                // Vanilla hand height includes attack recovery even after the swing ends.
+                matrices.translate(0, -0.6f * event.getEquipProgress(), 0);
+                if (event.getSwingProgress() > 0) {
+                    var attack = new Matrix4f();
+                    swing(attack, side, event.getSwingProgress());
+                    matrices.mulPose(attack);
+                }
+            }
             matrices.mulPose(change);
             minecraft.getItemRenderer().renderStatic(player, stack, ItemDisplayContext.NONE, side < 0, matrices,
                 event.getMultiBufferSource(), player.level(), event.getPackedLight(),
