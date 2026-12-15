@@ -39,7 +39,7 @@ public final class SpellSwapMenu extends AbstractContainerMenu {
     public static void use(Player player, InteractionHand hand) {
         var weapon = player.getItemInHand(hand);
         var stats = weapon.get(ModDataComponents.CASTING_WEAPON);
-        if (stats == null || !player.isShiftKeyDown() || player.isUsingItem() || player.isSpectator()
+        if (stats == null || !SelectionInput.down(player) || player.isUsingItem() || player.isSpectator()
             || player.containerMenu != player.inventoryMenu)
             return;
         var choice = new SpellSelection(player, hand);

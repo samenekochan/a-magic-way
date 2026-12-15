@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "amw:chests/a_magic_way/basic_ingridients_loot"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "amw:chests/a_magic_way/intermediate_ingridients_loot"
+        }
+      ]
+    }
+  ]
+}

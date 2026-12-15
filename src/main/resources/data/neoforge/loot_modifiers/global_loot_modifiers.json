@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "entries": [
+    "amw:chests",
+    "amw:stray",
+    "amw:evoker",
+    "amw:wither_skeleton",
+    "amw:husk",
+    "amw:zombie",
+    "amw:drowned",
+    "amw:guardian",
+    "amw:elder_guardian"
+  ]
+}

@@ -109,14 +109,14 @@ public final class CastingService {
         }
         if (showCooldown(player)) {
             // Remember the held use, rather than losing the request during cooldown.
-            if (player.isAlive() && !player.isSpectator() && !player.isShiftKeyDown() && player.isUsingItem()
+            if (player.isAlive() && !player.isSpectator() && !SelectionInput.down(player) && player.isUsingItem()
                 && player.getUsedItemHand() == hand && player.getUseItem() == weapon
                 && player.getItemInHand(hand) == weapon)
                 PENDING_USES.put(player.getUUID(), new PendingUse(hand, weapon));
             return;
         }
         // Sneaking is reserved for spell selection.
-        if (!player.isAlive() || player.isSpectator() || player.isShiftKeyDown() || !player.isUsingItem()
+        if (!player.isAlive() || player.isSpectator() || SelectionInput.down(player) || !player.isUsingItem()
             || player.getUseItem() != weapon || player.getItemInHand(hand) != weapon) {
             CastingHudSync.clear(player);
             return;
@@ -139,6 +139,10 @@ public final class CastingService {
         var spell = SpellRegistry.INSTANCE.castable(contents.spells().get(slot)).orElse(null);
         if (spell == null || spell.grade() < bookStats.minGrade() || spell.grade() > bookStats.maxGrade()) {
             locked(player);
+            return;
+        }
+        if (SpellTimeline.remaining(player, spell) > 0) {
+            SpellTimeline.displayCooldown(player, spell);
             return;
         }
         double total = 0;
@@ -232,7 +236,7 @@ public final class CastingService {
 
     // #anchor Casting : Validation And Confirmed Progress
     private static boolean valid(ServerPlayer player, Session session) {
-        return session.owner() == player && player.isAlive() && !player.isSpectator() && !player.isShiftKeyDown() && player.isUsingItem()
+        return session.owner() == player && player.isAlive() && !player.isSpectator() && !SelectionInput.down(player) && player.isUsingItem()
             && player.getUsedItemHand() == session.hand() && player.getUseItem() == session.weapon()
             && player.getItemInHand(session.hand()) == session.weapon() && book(player) == session.book()
             && ItemStack.isSameItemSameComponents(session.weapon(), session.weaponSnapshot())
@@ -311,7 +315,7 @@ public final class CastingService {
             CastingHudSync.clear(player);
         }
         PendingUse pending = PENDING_USES.get(player.getUUID());
-        if (pending != null && (!player.isUsingItem() || player.isShiftKeyDown()
+        if (pending != null && (!player.isUsingItem() || SelectionInput.down(player)
             || player.getUsedItemHand() != pending.hand() || player.getUseItem() != pending.weapon()
             || player.getItemInHand(pending.hand()) != pending.weapon())) {
             PENDING_USES.remove(player.getUUID());

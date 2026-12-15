@@ -1,6 +1,9 @@
 package com.github.samenekochan.amagicway.client;
 
 import java.util.Objects;
+import com.github.samenekochan.amagicway.entity.ChargedSkeleton;
+import net.minecraft.client.renderer.entity.SkeletonRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.registry.ModEntities;
@@ -19,6 +22,14 @@ public final class MagicEntityRenderers {
 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.SOUL_FRAGMENT.get(), SoulRenderer::new);
+        event.registerEntityRenderer(ModEntities.TRAPPED_SOUL.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.CHARGED_SKELETON.get(), context -> new SkeletonRenderer<ChargedSkeleton>(context) {
+            @Override
+            public ResourceLocation getTextureLocation(ChargedSkeleton entity) {
+                return ResourceLocation.fromNamespaceAndPath("amagicway", "textures/entity/magic/charged_skeleton.png");
+            }
+        });
         event.registerBlockEntityRenderer(Objects.requireNonNull(ModBlocks.FLOATING_BOOK.get()), FloatingBookRenderer::new);
         event.registerEntityRenderer(ModEntities.DIRT_WALL.get(), DirtWallRenderer::new);
         event.registerEntityRenderer(ModEntities.SOLID_ENTITY.get(), NoopRenderer::new);

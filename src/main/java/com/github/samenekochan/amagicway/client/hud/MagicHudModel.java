@@ -1,5 +1,6 @@
 package com.github.samenekochan.amagicway.client.hud;
 
+import com.github.samenekochan.amagicway.spell.SelectionInput;
 import java.util.List;
 import com.github.samenekochan.amagicway.item.SpellBookContents;
 import com.github.samenekochan.amagicway.registry.ModAttachments;
@@ -26,7 +27,7 @@ public record MagicHudModel(double soul, double capacity, boolean hasBook, boole
         int selected = spells.isEmpty() ? 0 : Math.clamp(contents.selectedSlot(), 0, spells.size() - 1);
         CastingHudState state = player.getExistingDataOrNull(ModAttachments.CASTING_HUD.get());
         return new MagicHudModel(SoulService.current(player), SoulService.capacity(player), stats != null,
-            player.isShiftKeyDown(), List.copyOf(spells), selected, state == null ? CastingHudState.IDLE : state);
+            SelectionInput.down(player), List.copyOf(spells), selected, state == null ? CastingHudState.IDLE : state);
     }
 
     public ResourceLocation selected() {

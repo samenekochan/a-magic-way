@@ -57,7 +57,7 @@ public final class SpellEntityParticles {
             return;
         }
         if (orb) {
-            if (entity.isNoGravity())
+            if (entity.isNoGravity() && !((com.github.samenekochan.amagicway.entity.SpellProjectile) entity).thunderOrb())
                 CastingParticleRenderer.spawn(level, FIRE, entity.position(), CastingParticles.Color.WHITE, level.getGameTime());
             // Eight moving emission points per second, without a persistent emitter.
             if (entity.tickCount % 5 == 1 || entity.tickCount % 5 == 3)

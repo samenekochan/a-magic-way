@@ -39,6 +39,9 @@ public class AMagicWay {
         ModAttributes.ATTRIBUTES.register(bus);
         ModAttachments.ATTACHMENTS.register(bus);
         ModEntities.ENTITIES.register(bus);
+        bus.addListener(com.github.samenekochan.amagicway.spell.SelectionInput::register);
+        bus.addListener(ModEntities::attributes);
+        bus.addListener(ModEntities::placements);
         CastingParticles.TYPES.register(bus);
         ModSounds.SOUNDS.register(bus);
         SpellSwapMenu.MENUS.register(bus);

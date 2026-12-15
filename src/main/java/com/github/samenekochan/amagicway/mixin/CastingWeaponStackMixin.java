@@ -1,5 +1,6 @@
 package com.github.samenekochan.amagicway.mixin;
 
+import com.github.samenekochan.amagicway.spell.SelectionInput;
 import com.github.samenekochan.amagicway.item.CastingWeaponUse;
 import com.github.samenekochan.amagicway.spell.CastingService;
 import com.github.samenekochan.amagicway.spell.SpellSwapMenu;
@@ -29,8 +30,8 @@ public abstract class CastingWeaponStackMixin {
         if (hand != null) {
             ItemStack stack = (ItemStack) (Object) this;
             if (CastingWeaponUse.canUse(stack)) {
-                // Sneak-use is reserved for spell selection, not a casting animation.
-                if (player.isShiftKeyDown()) {
+                // Modifier-use is reserved for spell selection, not a casting animation.
+                if (SelectionInput.down(player)) {
                     SpellSwapMenu.use(player, hand);
                     callback.setReturnValue(InteractionResultHolder.consume(stack));
                     return;

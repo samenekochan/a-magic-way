@@ -1,5 +1,6 @@
 package com.github.samenekochan.amagicway.client;
 
+import com.github.samenekochan.amagicway.spell.SelectionInput;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.config.HudConfig;
 import com.github.samenekochan.amagicway.item.CastingWeaponUse;
@@ -85,7 +86,7 @@ public final class FirstPersonCasting {
         } else {
             chargeStart = -1;
         }
-        if (player.getItemInHand(hand) != weapon || player.isShiftKeyDown())
+        if (player.getItemInHand(hand) != weapon || SelectionInput.down(player))
             chargeStart = releaseStart = -1;
     }
 

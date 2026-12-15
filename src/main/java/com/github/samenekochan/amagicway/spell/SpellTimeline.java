@@ -1,0 +1,90 @@
+package com.github.samenekochan.amagicway.spell;
+
+import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.soul.CastingHudState;
+import com.github.samenekochan.amagicway.soul.CastingHudSync;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.IntPredicate;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+@EventBusSubscriber(modid = AMagicWay.MODID)
+final class SpellTimeline {
+    private record Key(UUID player, ResourceLocation spell) {}
+    private record Timer(long start, int duration) {}
+    private record Task(ServerPlayer owner, long start, int duration, IntPredicate step, Runnable cleanup) {}
+    private static final Map<Key, Timer> COOLDOWNS = new HashMap<>();
+    private static final Map<ServerLevel, List<Task>> TASKS = new HashMap<>();
+
+    private SpellTimeline() {}
+
+    static void cooldown(ServerPlayer owner, SpellDefinition spell, int duration) {
+        COOLDOWNS.put(new Key(owner.getUUID(), spell.id()), new Timer(owner.level().getGameTime(), duration));
+    }
+
+    static int remaining(ServerPlayer owner, SpellDefinition spell) {
+        var timer = COOLDOWNS.get(new Key(owner.getUUID(), spell.id()));
+        return timer == null ? 0 : (int) Math.max(0, timer.start + timer.duration - owner.level().getGameTime());
+    }
+
+    static void displayCooldown(ServerPlayer owner, SpellDefinition spell) {
+        var timer = COOLDOWNS.get(new Key(owner.getUUID(), spell.id()));
+        if (timer != null)
+            CastingHudSync.publish(owner, CastingHudState.fromTicks(CastingHudState.Phase.SPELL_DURATION,
+                timer.duration - remaining(owner, spell), timer.duration, 0));
+    }
+
+    static void run(ServerPlayer owner, int ticks, IntPredicate step, Runnable cleanup) {
+        TASKS.computeIfAbsent(owner.serverLevel(), key -> new ArrayList<>())
+            .add(new Task(owner, owner.level().getGameTime(), Math.clamp(ticks, 1, 72000), step, cleanup));
+    }
+
+    @SubscribeEvent
+    static void tick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level))
+            return;
+        long now = level.getGameTime();
+        if (now % 200 == 0)
+            COOLDOWNS.values().removeIf(timer -> now >= timer.start + timer.duration);
+        var tasks = TASKS.get(level);
+        if (tasks == null)
+            return;
+        // A hit can schedule a second effect. Iterate backwards over only the original tasks.
+        for (int i = tasks.size() - 1; i >= 0; i--) {
+            var task = tasks.get(i);
+            int age = (int) (now - task.start);
+            if (age <= 0)
+                continue;
+            if (task.owner.level() == level && task.owner.isAlive() && !task.owner.isRemoved()
+                    && task.step.test(age) && age < task.duration)
+                continue;
+            tasks.remove(i);
+            task.cleanup.run();
+        }
+    }
+
+    @SubscribeEvent
+    static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            var tasks = TASKS.remove(level);
+            if (tasks != null)
+                tasks.forEach(task -> task.cleanup.run());
+        }
+    }
+
+    @SubscribeEvent
+    static void stop(ServerStoppedEvent event) {
+        TASKS.clear();
+        COOLDOWNS.clear();
+    }
+}

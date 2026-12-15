@@ -21,7 +21,7 @@ public final class CastingWeaponUse {
     /** Held use is intent; only server-approved charging/ready states animate. */
     @SuppressWarnings("null")
     public static boolean isCastable(LivingEntity entity) {
-        return entity.isUsingItem() && !entity.isShiftKeyDown() && canUse(entity.getUseItem())
+        return entity.isUsingItem() && canUse(entity.getUseItem())
             && entity.getData(ModAttachments.CASTABLE);
     }
 

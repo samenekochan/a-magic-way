@@ -22,11 +22,17 @@ public final class MageArmorItem extends ArmorItem {
     public static final int DEFAULT_COLOR = 0xa0432b;
     private final ResourceLocation texture;
     public final int repairAmount;
+    private final int clothLayer;
+
+    public int clothLayer() {
+        return clothLayer;
+    }
 
     public MageArmorItem(Holder<ArmorMaterial> material, Type type, int durability, int repairAmount, boolean battle) {
         super(material, type, new Properties().durability(durability)
             .component(ModDataComponents.ATTRIBUTE_POINTS.get(), battle ? 20 : 10));
         this.repairAmount = repairAmount;
+        this.clothLayer = battle ? 1 : 0;
         texture = ResourceLocation.fromNamespaceAndPath("amagicway",
             "textures/models/magic_armor/" + (battle ? "battlemage" : "mage") + "_set.png");
     }

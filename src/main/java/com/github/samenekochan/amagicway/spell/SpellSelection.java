@@ -67,7 +67,7 @@ final class SpellSelection {
     }
 
     private boolean held(ServerPlayer player) {
-        return player.isShiftKeyDown() && player.isUsingItem() && player.getUsedItemHand() == hand
+        return SelectionInput.down(player) && player.isUsingItem() && player.getUsedItemHand() == hand
             && player.getUseItem() == weapon && valid(player, false);
     }
 

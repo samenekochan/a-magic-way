@@ -1,6 +1,7 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "amagicway:item/equipment/battlemage_robe"
+        "layer0": "amagicway:item/equipment/temp/battlemage_robe",
+        "layer1": "amagicway:item/equipment/battlemage_robe"
     }
 }

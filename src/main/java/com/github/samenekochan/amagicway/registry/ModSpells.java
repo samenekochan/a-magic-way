@@ -86,10 +86,13 @@ public final class ModSpells {
 
     // #anchor Spells : Main-Thread Registration
     public static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> List.of(FIREBALL, SELF_HEALING, BLINK, DIRT_WALL, THUNDERING,
+        event.enqueueWork(() -> {
+            com.github.samenekochan.amagicway.spell.AdvancedSpell.register();
+            List.of(FIREBALL, SELF_HEALING, BLINK, DIRT_WALL, THUNDERING,
             SNOWBALL_BURST, LIGHT_SOURCE, WATER_BOMB, ICICLE, FIRE_BULLET, SNOWFLAKE,
             LIGHTNING_BOLT, WIND_BLOWS, TORNADO)
-            .forEach(SpellRegistry.INSTANCE::register));
+            .forEach(SpellRegistry.INSTANCE::register);
+        });
     }
 
     // #anchor Spells : Finalize After All Mods Have Registered

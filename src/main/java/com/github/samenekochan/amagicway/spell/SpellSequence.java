@@ -28,6 +28,10 @@ abstract class SpellSequence {
 
     void finish() {}
 
+    boolean release(ItemStack weapon) {
+        return false;
+    }
+
     static boolean active(ServerPlayer player) {
         return ACTIVE.containsKey(player.getUUID());
     }
@@ -53,6 +57,50 @@ abstract class SpellSequence {
     static void clear() {
         ACTIVE.values().forEach(SpellSequence::finish);
         ACTIVE.clear();
+    }
+
+    // #anchor Spells : Timed channels and follow-up interactions
+    static boolean channel(ServerPlayer player, InteractionHand hand, int duration, boolean requiresUse,
+            java.util.function.IntPredicate action, Runnable onRelease) {
+        if (active(player))
+            return false;
+        var stack = player.getItemInHand(hand);
+        int total = Math.clamp(duration, 1, 72000);
+        if (requiresUse)
+            player.displayClientMessage(Component.translatable("message.amw.interact_spell"), true);
+        ACTIVE.put(player.getUUID(), new SpellSequence() {
+            int elapsed;
+
+            @Override
+            boolean advance(ServerPlayer caster) {
+                if (requiresUse && (stack.isEmpty() || caster.getItemInHand(hand) != stack))
+                    return false;
+                boolean using = caster.isUsingItem() && caster.getUseItem() == stack;
+                if (requiresUse)
+                    CastingService.castable(caster, using);
+                if (!requiresUse || using) {
+                    if (!action.test(elapsed++))
+                        return false;
+                }
+                progress(caster, elapsed, total);
+                return elapsed < total;
+            }
+
+            @Override
+            boolean release(ItemStack weapon) {
+                if (weapon != stack || elapsed == 0 || onRelease == null)
+                    return false;
+                onRelease.run();
+                return true;
+            }
+
+            @Override
+            void finish() {
+                if (elapsed >= total && onRelease != null)
+                    onRelease.run();
+            }
+        });
+        return true;
     }
 
     // #anchor Spells : Hold for snowballs, release for additional fire bullets
@@ -92,7 +140,12 @@ abstract class SpellSequence {
     }
 
     static void input(ServerPlayer player, ItemStack item, boolean pressed) {
-        if (ACTIVE.get(player.getUUID()) instanceof Burst burst && item == burst.weapon) {
+        var sequence = ACTIVE.get(player.getUUID());
+        if (!pressed && sequence != null && sequence.release(item)) {
+            stop(player);
+            return;
+        }
+        if (sequence instanceof Burst burst && item == burst.weapon) {
             if (burst.pressed && !pressed && !burst.snow && ElementalSpells.bullet(player, burst.fire)
                     && --burst.shots == 0)
                 stop(player);

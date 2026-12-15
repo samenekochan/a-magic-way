@@ -42,7 +42,11 @@ public final class MageArmorModels implements IClientItemExtensions {
 
     @SubscribeEvent
     public static void colors(RegisterColorHandlersEvent.Item event) {
-        ModArmor.PIECES.forEach(item -> event.register((stack, tint) -> color(stack), item.get()));
+        // Battlemage icons keep opaque trim underneath the original Bedrock dye mask.
+        ModArmor.PIECES.forEach(item -> {
+            int clothLayer = item.get().clothLayer();
+            event.register((stack, tint) -> tint == clothLayer ? color(stack) : -1, item.get());
+        });
     }
 
     private static int color(ItemStack stack) {

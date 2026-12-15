@@ -22,6 +22,8 @@ import net.minecraft.util.Mth;
 final class OrbRenderer extends EntityRenderer<SpellProjectile> {
     private static final ResourceLocation FIRE = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID,
         "textures/entity/fire_orb.png");
+    private static final ResourceLocation THUNDER = ResourceLocation.fromNamespaceAndPath("amagicway",
+        "textures/entity/magic/thunder_orb.png");
     private static final ResourceLocation WATER = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID,
         "textures/entity/water_orb.png");
     private final ModelPart core;
@@ -41,7 +43,7 @@ final class OrbRenderer extends EntityRenderer<SpellProjectile> {
 
     @Override
     public ResourceLocation getTextureLocation(SpellProjectile orb) {
-        return orb.waterOrb() ? WATER : FIRE;
+        return orb.thunderOrb() ? THUNDER : orb.waterOrb() ? WATER : FIRE;
     }
 
     @Override

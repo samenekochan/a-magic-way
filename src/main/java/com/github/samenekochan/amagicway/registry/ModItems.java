@@ -34,6 +34,12 @@ public class ModItems {
     // #anchor ItemRegistry
     public static final DeferredRegister.Items ITEMS_REGISTRY = DeferredRegister.createItems(AMagicWay.MODID);
 
+    public static final DeferredItem<Item> TRAPPED_SOUL = ITEMS_REGISTRY.register("trapped_soul_fragment_item",
+        () -> new com.github.samenekochan.amagicway.item.SoulBottleItem());
+    public static final DeferredItem<Item> CHARGED_EGG = ITEMS_REGISTRY.register("charged_skeleton_spawn_egg",
+        () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(ModEntities.CHARGED_SKELETON,
+            0xbcbcbc, 0x75e8ff, new Item.Properties()));
+
     // #region Materials
 
     // #anchor Items : Magic Essences
@@ -209,7 +215,8 @@ public class ModItems {
     private static final Map<ResourceKey<CreativeModeTab>, List<DeferredItem<Item>>> TAB_ITEMS = Map.of(
         CreativeModeTabs.INGREDIENTS,
         Stream.concat(Stream.concat(MAGIC_ESSENCES.stream(), BONES.stream()),
-            Stream.of(INFUSED_ELECTRO_BOTTLE, SPELL_PAPER)).toList(),
+            Stream.of(INFUSED_ELECTRO_BOTTLE, SPELL_PAPER, TRAPPED_SOUL)).toList(),
+        CreativeModeTabs.SPAWN_EGGS, List.of(CHARGED_EGG),
         CreativeModeTabs.COMBAT,
         Stream.of(CASTING_WEAPONS.stream(), SPELL_BOOKS.stream(),
             Stream.of(SPELLSWORD, TRAINING_SPELLSWORD, WIZARD_RING, SOUL_CATCHER_RING))

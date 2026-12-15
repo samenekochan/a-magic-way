@@ -18,6 +18,10 @@ public final class ModAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister
         .create(NeoForgeRegistries.ATTACHMENT_TYPES, AMagicWay.MODID);
 
+    // Local input and its server-side copy. Never persist a pressed key.
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SELECTING = ATTACHMENTS
+        .register("selecting", () -> AttachmentType.builder(() -> false).build());
+
     // #anchor Attachment : Current Soul
     // Persist across logout; reset on death, matching the original. Only sync to
     // its owner.

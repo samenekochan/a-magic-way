@@ -1,6 +1,14 @@
 package com.github.samenekochan.amagicway.registry;
 
 import java.util.Objects;
+import com.github.samenekochan.amagicway.entity.ChargedSkeleton;
+import com.github.samenekochan.amagicway.entity.SoulFragment;
+import com.github.samenekochan.amagicway.entity.TrappedSoul;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import com.github.samenekochan.amagicway.entity.SpellProjectile;
 import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
 import com.github.samenekochan.amagicway.entity.WallEntity;
@@ -20,6 +28,29 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MagicFireball>> MAGIC_FIREBALL = ENTITIES.register(
         "magic_fireball", () -> EntityType.Builder.<MagicFireball>of(MagicFireball::new, MobCategory.MISC).sized(1, 1)
             .fireImmune().clientTrackingRange(8).updateInterval(1).build(AMagicWay.MODID + ":magic_fireball"));
+
+    // #anchor Entities : World mobs
+    public static final DeferredHolder<EntityType<?>, EntityType<ChargedSkeleton>> CHARGED_SKELETON =
+        ENTITIES.register("charged_skeleton", () -> EntityType.Builder.of(ChargedSkeleton::new, MobCategory.MONSTER)
+            .sized(.6F, 1.9F).build("amw:charged_skeleton"));
+    public static final DeferredHolder<EntityType<?>, EntityType<SoulFragment>> SOUL_FRAGMENT =
+        ENTITIES.register("soul_fragment", () -> EntityType.Builder.of(SoulFragment::new, MobCategory.MONSTER)
+            .sized(.1F, .6F).fireImmune().build("amw:soul_fragment"));
+    public static final DeferredHolder<EntityType<?>, EntityType<TrappedSoul>> TRAPPED_SOUL =
+        ENTITIES.register("trapped_soul_fragment", () -> EntityType.Builder.of(TrappedSoul::new, MobCategory.MISC)
+            .sized(.25F, .25F).updateInterval(1).build("amw:trapped_soul_fragment"));
+
+    public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(CHARGED_SKELETON.get(), ChargedSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 16)
+            .add(Attributes.ATTACK_DAMAGE, 2).build());
+        event.put(SOUL_FRAGMENT.get(), SoulFragment.createMobAttributes().add(Attributes.MAX_HEALTH, 1)
+            .add(Attributes.MOVEMENT_SPEED, .3).add(Attributes.FLYING_SPEED, .15).build());
+    }
+
+    public static void placements(RegisterSpawnPlacementsEvent event) {
+        event.register(SOUL_FRAGMENT.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            SoulFragment::canSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    }
 
     // #anchor Entities : Dirt wall and its invisible collision segments
     public static final DeferredHolder<EntityType<?>, EntityType<WallEntity>> DIRT_WALL = wall("dirt_wall", false);

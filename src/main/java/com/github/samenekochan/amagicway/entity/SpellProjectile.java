@@ -39,6 +39,16 @@ public final class SpellProjectile extends ThrowableProjectile {
         builder.define(VARIANT, 0);
     }
 
+    public void thunder(float damage) {
+        entityData.set(VARIANT, 2);
+        power = damage;
+        setNoGravity(true);
+    }
+
+    public boolean thunderOrb() {
+        return entityData.get(VARIANT) == 2;
+    }
+
     public boolean waterOrb() {
         return entityData.get(VARIANT) == 1;
     }
@@ -56,8 +66,10 @@ public final class SpellProjectile extends ThrowableProjectile {
     public void tick() {
         var velocity = getDeltaMovement();
         super.tick();
-        if (isNoGravity())
+        if (isNoGravity() && (!thunderOrb() || getDeltaMovement().lengthSqr() > 0))
             setDeltaMovement(velocity);
+        if (thunderOrb() && !level().isClientSide && tickCount % 10 == 0)
+            com.github.samenekochan.amagicway.spell.ThunderShots.pulse(this, (float) power);
         if (level().isClientSide && getType() == ModEntities.ORB_DUMMY.get())
             level().addParticle(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0, 0);
         if (!level().isClientSide && !isRemoved() && tickCount >= 200) {
@@ -69,6 +81,10 @@ public final class SpellProjectile extends ThrowableProjectile {
 
     @Override
     protected void onHit(HitResult hit) {
+        if (thunderOrb()) {
+            setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            return;
+        }
         super.onHit(hit);
         if (!level().isClientSide && !isRemoved()) {
             if (armed) {
@@ -98,7 +114,7 @@ public final class SpellProjectile extends ThrowableProjectile {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        setWaterOrb(tag.getInt("Variant") == 1);
+        entityData.set(VARIANT, tag.getInt("Variant"));
         tickCount = tag.getInt("Age");
         armed = tag.getBoolean("Armed");
         power = tag.getDouble("Power");
