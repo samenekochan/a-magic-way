@@ -1,4 +1,5 @@
 ![a magic way banner](https://github.com/user-attachments/assets/727aa8d4-2220-42af-af3e-f784a6e7eb3d)
+Welcome to a magic era, where a magic can you personalize as like you want. A Magic Way is an addons that have more that 100 spells that you can use. You can customize your own spells book. This addons has a bunch of spell books type and casting weapons that you can create.
 
 ![**Disclosure** AI-generated code is included in this project. If you are uncomfortable with this, refrain from using this mod.](https://github.com/user-attachments/assets/4f878853-8a6d-44b1-8970-92f73f0e42a3)
 
