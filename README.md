@@ -1,13 +1,7 @@
 
-**NOTE:**
-- This project uses AI<br>
-It's because I'm only one person, beside that, I don't really know how to write java, and I really want it to be perfect.<br>
-I'll rewrite this mod after I learned java and really make it mine work.<br>
-I do read code, i view everything AI wrote, and i also write some
+**Disclosure**
 
-Currently, this project focuses on the NeoForge 1.21.1 version.
-
-
+AI-generated code is included in this project. If you are uncomfortable with this, refrain from using this mod.
 
 ~~**-**~~ Ignore everything below. ~~**-**~~
 
