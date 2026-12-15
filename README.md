@@ -1,2 +1,30 @@
-![**Disclosure** AI-generated code is included in this project. If you are uncomfortable with this, refrain from using this mod.](https://github.com/user-attachments/assets/ecc794e3-c2c6-4a31-8b5e-c69e8594b74c)
+![a magic way banner](https://github.com/user-attachments/assets/727aa8d4-2220-42af-af3e-f784a6e7eb3d)
+---
+
+<!--
+![**Disclosure** AI-generated code is included in this project. If you are uncomfortable with this, refrain from using this mod.](https://github.com/user-attachments/assets/4f878853-8a6d-44b1-8970-92f73f0e42a3)
+<img src="https://github.com/user-attachments/assets/4f878853-8a6d-44b1-8970-92f73f0e42a3" width="70%" alt="Disclosure">
+-->
+
+> **Disclosure** AI-generated code is included in this project. If you are uncomfortable with this, refrain from using this mod.
+
+A Magic Way is a magic-themed Minecraft mod based on the original Minecraft Bedrock Edition addon created by Kamii.
+
+This project is an unofficial port of A Magic Way to Minecraft Java Edition.
+
+Credits:
+- Original Creator: Kamii
+- Port Developer: samenekochan
+
+Original Project:
+- MCPEDL: https://mcpedl.com/a-magic-way/
+- CurseForge: https://www.curseforge.com/minecraft-bedrock/addons/a-magic-way
+
+Development:
+- Source Code: https://github.com/samenekochan/a-magic-way
+- Issue Tracker: https://github.com/samenekochan/a-magic-way/issues
+
+License:
+- MIT License
+- Original License: https://www.curseforge.com/minecraft-bedrock/addons/a-magic-way/license
 
