@@ -53,6 +53,8 @@ This project is an unofficial port of A Magic Way to Minecraft Java Edition.
 Credits:
 - Original Creator: Kamii
 - Port Developer: samenekochan
+- ParticleStorm:
+    ParticleStorm ${particle_storm_version} by Westernat (LGPL-3.0)
 
 Original Project:
 - MCPEDL: https://mcpedl.com/a-magic-way/
@@ -117,7 +119,7 @@ config="amw.mixins.json"
 [[dependencies.${mod_id}]]
     modId="particlestorm"
     type="required"
-    versionRange="[1.6.5,1.7)"
+    versionRange="${particle_storm_range}"
     ordering="AFTER"
     side="BOTH"
 

@@ -12,6 +12,20 @@ A Magic Way is a magic-themed Minecraft mod based on the original Minecraft Bedr
 
 This project is an unofficial port of A Magic Way to Minecraft Java Edition.
 
+## Installation
+
+Use Java 21, Minecraft 1.21.1 and NeoForge 21.1.268 or newer for 1.21.1.
+Install A Magic Way on the server and each client. Clients also need
+Player Animation Library (PAL) for NeoForge, version 1.1.6 or newer in the 1.1 series.
+
+[ParticleStorm](https://github.com/westernat/ParticleStorm) by Westernat is
+bundled using NeoForge Jar-in-Jar. No separate download is required. If another
+mod requires a standalone copy, use a compatible version (1.6.5 to below 1.7).
+ParticleStorm is licensed under LGPL-3.0. Its sources and license texts are
+included under `META-INF/licenses` in the release JAR.
+
+Run `./gradlew build` to create and verify `build/libs/amw-<version>.jar`.
+
 Credits:
 - Original Creator: Kamii
 - Port Developer: samenekochan

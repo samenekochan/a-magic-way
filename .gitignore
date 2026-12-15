@@ -52,3 +52,4 @@ repo/
 ## TXT and IDEA
 *.idea
 *.txt
+!src/main/resources/META-INF/licenses/*.txt

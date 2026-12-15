@@ -1,0 +1,13 @@
+ParticleStorm ${particle_storm_version} by Westernat
+https://github.com/westernat/ParticleStorm
+
+This distribution includes the unmodified NeoForge library under LGPL-3.0.
+Its license and the GNU GPL are provided in lgpl-3.0.txt and gpl-3.0.txt.
+The accompanying sources ZIP is the upstream Maven sources JAR, renamed
+without altering its contents. The upstream project provides build scripts.
+https://maven.confluence.ink/releases/org/mesdag/ParticleStorm-neoforge-${minecraft_version}/${particle_storm_version}/
+
+The library remains separate in META-INF/jarjar. To use a modified build,
+replace the nested JAR with a compatible build at the same path or rebuild
+AMW with the modified library. The MIT license for AMW does not replace
+the library's license.

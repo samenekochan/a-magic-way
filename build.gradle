@@ -138,8 +138,16 @@ runs {
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is
 // "optional", meaning it will not be pulled by dependents of this mod.
+def stormModule = "org.mesdag:ParticleStorm-neoforge-${minecraft_version}"
+def stormRange = "[${particle_storm_version},1.7)"
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    particleSources {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Resolve a reproducible binary while advertising the supported range to NeoForge.
+    jarJar.resolutionStrategy.force "${stormModule}:${particle_storm_version}"
     palClientMod {
         canBeConsumed = false
         transitive = false
@@ -154,7 +162,14 @@ dependencies {
     // And its provides the option to then use net.minecraft as the group, and one of; client, server or joined as the module name, plus the game version as version.
     // For all intends and purposes: You can treat this dependency as if it is a normal library you would use.
     implementation "net.neoforged:neoforge:${neo_version}"
-    implementation "org.mesdag:ParticleStorm-neoforge-${minecraft_version}:${particle_storm_version}"
+    implementation "${stormModule}:${particle_storm_version}"
+    particleSources "${stormModule}:${particle_storm_version}:sources"
+    jarJar(stormModule) {
+        version {
+            strictly stormRange
+            prefer particle_storm_version
+        }
+    }
     // Animation classes are client-only. Keep PAL out of dedicated server runs.
     compileOnly "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
     compileOnly "com.zigythebird.playeranim:PlayerAnimationLibCore:${pal_version}"
@@ -183,6 +198,53 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
 }
 
+// Keep the unbundled artifact outside the release directory.
+tasks.named('jar') {
+    destinationDirectory = layout.buildDirectory.dir('intermediates/thin')
+}
+tasks.named('jarJar') {
+    archiveClassifier = ''
+    from(project.configurations.particleSources) {
+        into 'META-INF/licenses'
+        rename { it.replace('.jar', '.zip') }
+    }
+    from('LICENSE') { into 'META-INF/licenses' }
+}
+tasks.named('assemble') { dependsOn 'jarJar' }
+
+def releaseJar = tasks.named('jarJar').flatMap { it.archiveFile }
+def verifyRelease = tasks.register('verifyReleaseJar') {
+    group = 'verification'
+    description = 'Check the distribution JAR and ParticleStorm dependency metadata.'
+    inputs.file(releaseJar)
+    def stormVersion = particle_storm_version
+    def artifact = "ParticleStorm-neoforge-${minecraft_version}"
+    doLast {
+        new java.util.zip.ZipFile(releaseJar.get().asFile).withCloseable { zip ->
+            def entry = { path ->
+                def file = zip.getEntry(path.toString())
+                if (file == null || file.size == 0) throw new GradleException("Missing release file: ${path}")
+                file
+            }
+            def read = { path -> zip.getInputStream(entry(path)).getText('UTF-8') }
+            def metadata = new groovy.json.JsonSlurper().parseText(read('META-INF/jarjar/metadata.json'))
+            def storm = metadata.jars.findAll { it.identifier.group == 'org.mesdag' && it.identifier.artifact == artifact }
+            if (storm.size() != 1 || storm[0].version.artifactVersion != stormVersion ||
+                    storm[0].version.range != stormRange) {
+                throw new GradleException("Incorrect ParticleStorm metadata: ${storm}")
+            }
+            entry(storm[0].path)
+            entry('pack_icon.png')
+            ['LICENSE', 'ParticleStorm.txt', 'lgpl-3.0.txt', 'gpl-3.0.txt',
+             "${artifact}-${stormVersion}-sources.zip"].each { entry("META-INF/licenses/${it}") }
+            def toml = read('META-INF/neoforge.mods.toml')
+            if (toml.contains('${') || !toml.contains("versionRange=\"${stormRange}\""))
+                throw new GradleException('Invalid release mod metadata')
+        }
+    }
+}
+tasks.named('check') { dependsOn verifyRelease }
+
 // Prepare the standalone PAL mod only for client runs. Copy preserves other development mods.
 def prepareClientAnimationLibrary = tasks.register('prepareClientAnimationLibrary', Copy) {
     from(configurations.palClientMod)
@@ -207,10 +269,12 @@ tasks.withType(ProcessResources).configureEach {
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            particle_storm_range   : stormRange,
+            particle_storm_version : particle_storm_version,
     ]
     inputs.properties replaceProperties
 
-    filesMatching(['META-INF/neoforge.mods.toml']) {
+    filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/licenses/ParticleStorm.txt']) {
         expand replaceProperties
     }
 }
