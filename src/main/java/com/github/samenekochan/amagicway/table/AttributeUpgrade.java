@@ -7,6 +7,9 @@ import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.registry.ModAttributes;
 import com.github.samenekochan.amagicway.registry.ModDataComponents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Holder;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import com.github.samenekochan.amagicway.registry.ModItems;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ArmorItem;
@@ -32,7 +35,7 @@ public record AttributeUpgrade(String name, int step, int limit) {
     @SubscribeEvent
     public static void modifiers(ItemAttributeModifierEvent event) {
         var stack = event.getItemStack();
-        if (!stack.has(ModDataComponents.ALLOCATIONS))
+        if (!stack.has(ModDataComponents.ALLOCATIONS) || (AMagicWay.HAS_CURIOS && stack.is(ModItems.RINGS)))
             return;
         for (var upgrade : ALL) {
             int amount = upgrade.allocated(stack);
@@ -47,11 +50,14 @@ public record AttributeUpgrade(String name, int step, int limit) {
         }
     }
 
-    private void add(ItemAttributeModifierEvent event, EquipmentSlotGroup slot, int amount) {
-        var attribute = name.equals("soul_capacity") ? ModAttributes.SOUL_CAPACITY
+    public Holder<Attribute> attribute() {
+        return name.equals("soul_capacity") ? ModAttributes.SOUL_CAPACITY
             : ModAttributes.MAGIC_ATTRIBUTES.get(name);
+    }
+
+    private void add(ItemAttributeModifierEvent event, EquipmentSlotGroup slot, int amount) {
         var id = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "upgrade/" + slot.getSerializedName() + "/" + name);
-        event.addModifier(attribute, new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE), slot);
+        event.addModifier(attribute(), new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE), slot);
     }
 
     public static int remaining(ItemStack stack) {

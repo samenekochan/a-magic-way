@@ -26,6 +26,18 @@ included under `META-INF/licenses` in the release JAR.
 
 Run `./gradlew build` to create and verify `build/libs/amw-<version>.jar`.
 
+### Optional ring slots
+
+With [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios)
+9.6.0 or newer in the 9.x series for NeoForge 1.21.1, equip a Wizard Ring
+or Soul Catcher Ring in a functional ring slot to activate its upgrades.
+The Soul Catcher Ring also creates a soul fragment when you kill a living
+target that is not undead. Holding a ring grants no additional effect.
+Without Curios, hold a ring in either hand to activate it.
+
+AMW adds no spell book slot. Developers can run `./gradlew runClient -PwithCurios`
+to test the integration.
+
 Credits:
 - Original Creator: Kamii
 - Port Developer: samenekochan

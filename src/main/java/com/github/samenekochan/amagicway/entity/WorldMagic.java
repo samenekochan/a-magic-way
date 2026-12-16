@@ -1,6 +1,7 @@
 package com.github.samenekochan.amagicway.entity;
 
 import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.compat.CuriosRings;
 import com.github.samenekochan.amagicway.registry.ModEntities;
 import com.github.samenekochan.amagicway.registry.ModItems;
 import net.minecraft.server.level.ServerLevel;
@@ -46,13 +47,18 @@ public final class WorldMagic {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)
                 || !(event.getEntity().level() instanceof ServerLevel level)
                 || event.getEntity().getType().is(EntityTypeTags.UNDEAD)
-                || !player.isHolding(ModItems.SOUL_CATCHER_RING.get()))
+                || !hasSoulCatcher(player))
             return;
         var soul = ModEntities.SOUL_FRAGMENT.get().create(level);
         if (soul != null) {
             soul.setPos(event.getEntity().position());
             level.addFreshEntity(soul);
         }
+    }
+
+    private static boolean hasSoulCatcher(ServerPlayer player) {
+        return AMagicWay.HAS_CURIOS ? CuriosRings.hasSoulCatcher(player)
+            : player.isHolding(ModItems.SOUL_CATCHER_RING.get());
     }
 
     @SubscribeEvent

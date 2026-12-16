@@ -133,6 +133,8 @@ public final class FirstPersonRigResources extends SimplePreparableReloadListene
         int side = (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND ? player.getMainArm()
             : player.getMainArm().getOpposite()) == HumanoidArm.RIGHT ? 1 : -1;
         boolean staff = data.staffItems().contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        if (clip != null && !data.rig().supports(clip))
+            clip = null;
         Matrix4f change = data.rig().cameraMatrix(clip, seconds, staff, side,
             player.getEyeHeight(net.minecraft.world.entity.Pose.STANDING));
         if (!change.isFinite()) {

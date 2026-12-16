@@ -65,14 +65,15 @@ final class RangedSpells {
             }
             case METEOR_RAIN -> {
                 var center = c.aim(48);
-                c.repeat(c.scaled(180, 20), Math.max(2, c.scaled(10, -1)), age -> {
-                    var ball = ModEntities.MAGIC_FIREBALL.get().create(c.level);
-                    if (ball != null) {
-                        ball.setOwner(p);
-                        ball.setPos(c.scatter(center, 6).add(0, 18, 0));
-                        ball.setDeltaMovement(0, -.75, 0);
-                        c.level.addFreshEntity(ball);
-                    }
+                int interval = c.scaled(10, -1);
+                float rotation = (float) Math.toRadians(180 - p.getYRot());
+                return c.channel(10 + c.scaled(180, 20), false, age -> {
+                    if (age == 0)
+                        for (int i = 0; i < 60; i++)
+                            c.particles(ParticleTypes.FLAME, center.add(circle(i * Math.TAU / 60, 15)).add(0, 1.1, 0), 0, 1);
+                    if (age >= 10 && (age - 10) % interval == 0)
+                        meteorWave(c, center, rotation);
+                    return true;
                 });
             }
             case VOID_SWARM -> {
@@ -84,7 +85,7 @@ final class RangedSpells {
             }
             case ICE_SHARD -> fan(c, start, c.look, 3, 1.8, 100);
             case MULTIPLE_FIRE_BULLET -> fan(c, start, c.look, Math.min(32, c.scaled(3, 1)), .1 + .1 * c.power, 100);
-            case ATOMIC_DESTRUCTION -> launch(c, c.aim(72).add(0, 12, 0), new Vec3(0, -.045, 0), 300);
+            case ATOMIC_DESTRUCTION -> launch(c, c.aim(72).add(0, 16, 0), new Vec3(0, -.045, 0), 300);
             case LEVITATE -> launch(c, start, c.look.scale(.4), 40);
             case EXPLOSION -> launch(c, start, c.look.scale(.3 + .1 * c.power), 80);
             case MAGIC_LASSO -> launch(c, start, c.look.scale(.6), 40);
@@ -103,12 +104,46 @@ final class RangedSpells {
             case WIND_PROJECTILE -> launch(c, start, c.look.scale(.5 + .1 * c.power), 40);
             case POLTERGEIST -> launch(c, start, c.look.scale(.9), 40);
             case ARMADILLO_SPINNER -> launch(c, start, c.look, 200);
-            case MAGICAL_SWORD -> launch(c, start, c.look.scale(3), 200);
+            case MAGICAL_SWORD -> {
+                var sword = ModEntities.MAGICAL_SWORD.get().create(c.level);
+                if (sword == null)
+                    return false;
+                sword.launch(p, SpellTimeline.swordRecall(p));
+                return c.level.addFreshEntity(sword);
+            }
             case GRAVITY_PULL_ARROW, EXPLOSIVE_ARROW, HEALING_ARROW, GUSTING_ARROW, SCORCHING_SHOOT,
                     RICOCHET_TRIDENT -> launch(c, start, c.look.scale(2.9), 200);
             default -> throw new IllegalStateException(c.spell.name());
         }
         return true;
+    }
+
+    // Column/row offsets from the center of each five-by-five formation.
+    private static final int[][] METEORS = {
+        {-2, 0, -1, 2, 1, 2},
+        {1, -2, -2, 0, 0, 0, -1, 2},
+        {0, -2, -2, -1, 2, 0, 0, 2},
+        {-2, -2, 1, -1, -1, 0, -2, 2}
+    };
+    private static final double[] MIN_SPEED = {.3, .5, .6, .4};
+
+    private static void meteorWave(SpellCast c, Vec3 center, float rotation) {
+        var random = c.player.getRandom();
+        int pattern = random.nextInt(METEORS.length);
+        int[] offsets = METEORS[pattern];
+        double speed = MIN_SPEED[pattern] + random.nextDouble() * (1 - MIN_SPEED[pattern]);
+        for (int i = 0; i < offsets.length; i += 2) {
+            var start = center.add(new Vec3(4 * offsets[i], 20, 4 * offsets[i + 1]).yRot(rotation));
+            if (!c.level.isLoaded(BlockPos.containing(start)))
+                continue;
+            var ball = ModEntities.MAGIC_FIREBALL.get().create(c.level);
+            if (ball != null) {
+                ball.setOwner(c.player);
+                ball.setPos(start);
+                ball.setDeltaMovement(center.add(0, -20, 0).subtract(start).normalize().scale(speed));
+                c.level.addFreshEntity(ball);
+            }
+        }
     }
 
     private static PrimedTnt tnt(SpellCast c, Vec3 at, Vec3 velocity, int fuse) {
@@ -142,6 +177,7 @@ final class RangedSpells {
     private static final class Flight {
         final SpellCast c;
         final int lifetime;
+        final CombatEffects.Guidance guide;
         final Set<Integer> hits = new HashSet<>();
         Vec3 pos;
         Vec3 velocity;
@@ -152,11 +188,14 @@ final class RangedSpells {
             this.pos = pos;
             this.velocity = velocity;
             this.lifetime = lifetime;
+            guide = CombatEffects.guidance(c.player);
         }
 
         boolean tick(int age) {
             if (!c.level.isLoaded(BlockPos.containing(pos)) || !c.level.getWorldBorder().isWithinBounds(BlockPos.containing(pos)))
                 return false;
+            if (guide != null && age % 4 == 0 && guide == CombatEffects.guidance(c.player))
+                velocity = guide.steer(pos, velocity);
             Vec3 next = pos.add(velocity);
             var block = c.level.clip(new ClipContext(pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c.player));
             var end = block.getLocation();
@@ -221,7 +260,8 @@ final class RangedSpells {
             case EXPLOSION, EXPLOSIVE_ARROW, ATOMIC_DESTRUCTION -> {
                 double radius = c.spell == EXPLOSION ? .3 + .3 * c.power :
                     c.spell == EXPLOSIVE_ARROW ? c.scaled(3, .5) : 32 + c.power * 4;
-                c.level.explode(c.player, point.x, point.y, point.z, (float) Math.min(32, radius),
+                c.level.explode(c.player, point.x, point.y, point.z, (float) Math.min(c.spell == ATOMIC_DESTRUCTION ? 64 : 32, radius),
+                    c.spell == ATOMIC_DESTRUCTION,
                     Level.ExplosionInteraction.MOB);
             }
             case MAGIC_LASSO, MAGNETISM, GRAVITY_PULL_ARROW -> {
@@ -229,20 +269,29 @@ final class RangedSpells {
                     CombatEffects.pull(c, point);
                     break;
                 }
-                if (c.spell == MAGNETISM)
-                    c.repeat(200, 2, age -> {
-                        for (var e : c.near(point, 12))
-                            push(e, point.subtract(e.position()).normalize().scale(.2 + .2 * c.power));
-                        c.particles(ParticleTypes.PORTAL, point, 1, 5);
-                    });
-                else
+                if (c.spell == MAGNETISM) {
+                    c.near(point, 2).stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(point)))
+                        .ifPresent(anchor -> SpellTimeline.run(c.player, 200, age -> {
+                            if (!anchor.isAlive() || anchor.level() != c.level)
+                                return false;
+                            for (var e : c.near(anchor.position(), 12))
+                                if (e != anchor)
+                                    attract(e, anchor.position().add(0, 1, 0), 2, .2 + .2 * c.power);
+                            return true;
+                        }, () -> {}));
+                } else {
+                    var green = new net.minecraft.core.particles.DustParticleOptions(
+                        new org.joml.Vector3f(.49F, .91F, .4F), .65F);
                     for (var e : c.near(point, 4))
                         SpellTimeline.run(c.player, 400, age -> {
-                            if (!c.enemy(e) || e.level() != c.level || e.distanceTo(c.player) < 2)
+                            if (!c.enemy(e) || e.level() != c.level)
                                 return false;
-                            push(e, c.player.position().subtract(e.position()).normalize().scale(.25));
+                            attract(e, c.player.position().add(0, 2, 0), 8, 1);
+                            if (age % 4 == 0)
+                                c.line(green, e.getEyePosition(), c.player.getEyePosition());
                             return true;
                         }, () -> {});
+                }
             }
             case CHARGED_ANCOR -> c.repeat(c.scaled(350, 10), 10, age -> {
                 c.particles(ParticleTypes.ELECTRIC_SPARK, point, .4, 10);
@@ -300,9 +349,9 @@ final class RangedSpells {
                     e.igniteForSeconds(c.spell == SCORCHING_SHOOT ? c.scaled(2, 1) : 4);
             }
             case HEALING_ARROW -> c.repeat(200, 4, age -> c.heal(point, 4, .2 + .2 * c.power, false));
-            case VOID_SWARM, MAGICAL_SWORD, RICOCHET_TRIDENT, GUSTING_ARROW -> {
+            case VOID_SWARM, RICOCHET_TRIDENT, GUSTING_ARROW -> {
                 if (direct != null)
-                    c.damage(direct, c.spell == VOID_SWARM ? 2 : c.spell == MAGICAL_SWORD ? 3 : 8);
+                    c.damage(direct, c.spell == VOID_SWARM ? 2 : 8);
             }
             default -> throw new IllegalStateException(c.spell.name());
         }

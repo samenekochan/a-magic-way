@@ -1,6 +1,9 @@
 {
     "key.categories.amw": "A Magic Way",
     "key.amw.select_spell": "Select Spell (hold and use)",
+    "entity.amw.thrown_item_projectile": "Magical Sword",
+    "entity.amw.ice_sculpture": "Ice Sculpture",
+    "entity.amw.decoy_obelisk": "Decoy Obelisk",
     "entity.amw.charged_skeleton": "Charged Skeleton",
     "entity.amw.soul_fragment": "Soul Fragment",
     "entity.amw.trapped_soul_fragment": "Trapped Soul in Bottle",

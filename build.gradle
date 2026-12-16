@@ -59,6 +59,11 @@ sourceSets.main.resources {
 repositories {
     mavenCentral()
     maven {
+        name = 'Curios'
+        url = uri('https://maven.theillusivec4.top/')
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
+    maven {
         name = 'ParticleStorm'
         url = uri('https://maven.confluence.ink/releases')
         content { includeGroup 'org.mesdag' }
@@ -162,6 +167,10 @@ dependencies {
     // And its provides the option to then use net.minecraft as the group, and one of; client, server or joined as the module name, plus the game version as version.
     // For all intends and purposes: You can treat this dependency as if it is a normal library you would use.
     implementation "net.neoforged:neoforge:${neo_version}"
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    if (providers.gradleProperty('withCurios').isPresent()) {
+        localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    }
     implementation "${stormModule}:${particle_storm_version}"
     particleSources "${stormModule}:${particle_storm_version}:sources"
     jarJar(stormModule) {

@@ -52,6 +52,12 @@ public final class ModAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CASTABLE = ATTACHMENTS
         .register("castable", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
 
+    // Only the caster uses the first-person hand pose.
+    @SuppressWarnings("null")
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> SPELL_POSE = ATTACHMENTS
+        .register("spell_pose", () -> AttachmentType.builder(() -> 0)
+            .sync((holder, recipient) -> holder == recipient, ByteBufCodecs.VAR_INT).build());
+
     // 0 idle, 1 main hand, 2 off hand. Holding continues after the use key is released.
     @SuppressWarnings("null")
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> HOLDING_CAST = ATTACHMENTS

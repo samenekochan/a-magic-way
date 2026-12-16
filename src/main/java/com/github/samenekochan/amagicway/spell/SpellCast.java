@@ -64,9 +64,6 @@ final class SpellCast {
     }
 
     LivingEntity target(double range) {
-        var marked = CombatEffects.marked(player);
-        if (marked != null && spell != TARGETING_SHOOT && marked.distanceTo(player) <= range && enemy(marked))
-            return marked;
         Vec3 eye = player.getEyePosition();
         Vec3 end = player.pick(range, 1, false).getLocation();
         var hit = ProjectileUtil.getEntityHitResult(player, eye, end,
@@ -86,6 +83,22 @@ final class SpellCast {
         double r = Math.min(64, radius);
         return level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(r),
             target -> target.distanceToSqr(center) <= r * r && enemy(target));
+    }
+
+    static void attract(LivingEntity entity, Vec3 point, double deadzone, double strength) {
+        var delta = point.subtract(entity.position());
+        double distance = delta.length();
+        if (distance < deadzone)
+            return;
+        var direction = delta.scale(strength / (distance + .1));
+        double horizontal = direction.horizontalDistance();
+        push(entity, direction.multiply(horizontal, 1, horizontal));
+    }
+
+    void line(ParticleOptions particle, Vec3 from, Vec3 to) {
+        int steps = Math.clamp((int) Math.ceil(from.distanceTo(to)), 1, 24);
+        for (int i = 1; i <= steps; i++)
+            particles(particle, from.lerp(to, (double) i / steps), 0, 1);
     }
 
     void damage(LivingEntity target, double amount) {
@@ -134,7 +147,7 @@ final class SpellCast {
     }
 
     boolean channel(int duration, boolean interact, IntPredicate action) {
-        return SpellSequence.channel(player, hand, duration, interact, action, null);
+        return SpellSequence.channel(player, hand, spell, duration, interact, action, null);
     }
 
     void lightning(Vec3 at) {
@@ -263,7 +276,12 @@ final class SpellCast {
                     return true;
                 });
             }
-            case SOUL_DETECTION -> near(origin, 64).forEach(e -> buff(e, MobEffects.GLOWING, 400, 0));
+            case SOUL_DETECTION -> PrivateMarkers.show(player, level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(64), e -> e != player && e.isAlive() && !e.isSpectator()
+                    && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                    && !(e instanceof com.github.samenekochan.amagicway.entity.DecoyObelisk)
+                    && !(e instanceof com.github.samenekochan.amagicway.entity.IceSculpture)
+                    && e.distanceToSqr(origin) <= 64 * 64), 400);
             case ENCHANCE_VEGETATION -> {
                 var center = BlockPos.containing(aim(16));
                 for (var pos : BlockPos.betweenClosed(center.offset(-4, -2, -4), center.offset(4, 2, 4)))
@@ -294,11 +312,16 @@ final class SpellCast {
                     return true;
                 });
             }
-            case PROVOKE -> repeat(scaled(60, 20), 5, age -> {
-                for (var entity : near(player.position(), 21))
-                    if (entity instanceof Mob mob)
-                        mob.setTarget(player);
-            });
+            case PROVOKE -> {
+                return channel(scaled(60, 20), false, age -> {
+                    if (age % 5 == 0) {
+                        for (var entity : near(player.position(), 21))
+                            if (entity instanceof Mob mob)
+                                mob.setTarget(player);
+                    }
+                    return true;
+                });
+            }
             default -> throw new IllegalStateException(spell.name());
         }
         return true;
@@ -319,21 +342,69 @@ final class SpellCast {
         }
     }
 
+    private void bloodAttack() {
+        boolean slash = spell == BLOOD_SLASH;
+        double water = BasicSpells.bonus(player, spell.definition, "water_magic");
+        double range = slash ? 16 : 4 + power + water * 1.5;
+        int amount = slash ? (int) (.2 + .4 * power + .2 + .4 * water) : (int) (1 + .2 * power + .2 * water);
+        var red = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(.7F, .1F, .08F), 1);
+        int delay = slash ? 3 : 4;
+        var start = player.getEyePosition();
+        line(red, start, start.add(look.scale(slash ? 3 : 20)));
+        SpellTimeline.run(player, delay, age -> {
+            var eye = player.getEyePosition();
+            var view = player.getLookAngle();
+            if (age < delay) {
+                if (!slash)
+                    particles(red, eye.add(view.scale(age)), .25, 8);
+                return true;
+            }
+            var hit = player.pick(Math.min(range + 4, 128), 1, false);
+            double distance = hit.getType() == HitResult.Type.MISS ? Math.min(range, 128)
+                : eye.distanceTo(hit.getLocation());
+            var struck = new java.util.HashSet<LivingEntity>();
+            for (double i = 1; i < distance; i += slash ? 2 : 1) {
+                var center = eye.add(view.scale(i + .01));
+                particles(red, center, .15, 3);
+                for (var target : near(center, slash ? 3 : 2))
+                    if (struck.add(target))
+                        damage(target, amount);
+            }
+            return false;
+        }, () -> {});
+    }
+
     // #anchor Spells : Directed and close attacks
     private boolean attack() {
         switch (spell) {
-            case SONIC_BOOM, BLAST_FORCE, BLOOD_SLASH, BLOOD_SURGE -> {
-                boolean sonic = spell == SONIC_BOOM;
-                boolean blast = spell == BLAST_FORCE;
-                double amount = sonic ? 8 + 3 * power : blast ? 15 + 2 * power : 2 + power;
-                beam(blast ? 32 : 16, sonic ? 1 : 3, sonic ? ParticleTypes.SONIC_BOOM :
-                    blast ? ParticleTypes.GUST : ParticleTypes.DAMAGE_INDICATOR, e -> {
-                        damage(e, amount);
-                        push(e, look.scale(1.5));
-                    });
-                if (blast) {
-                    var position = aim(32);
-                    level.explode(player, position.x, position.y, position.z, 2, Level.ExplosionInteraction.MOB);
+            case BLOOD_SLASH, BLOOD_SURGE -> bloodAttack();
+            case SONIC_BOOM -> {
+                double amount = 8 + 3 * (power + BasicSpells.bonus(player, spell.definition, "dark_magic"));
+                var struck = new java.util.HashSet<LivingEntity>();
+                var point = player.getEyePosition();
+                player.playNotifySound(net.minecraft.sounds.SoundEvents.WARDEN_SONIC_BOOM,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+                // The original updates the same position at each step (1, 3, 6, ... 36).
+                for (int i = 1; i <= 8; i++) {
+                    point = point.add(look.scale(i));
+                    particles(ParticleTypes.SONIC_BOOM, point, 0, 1);
+                    for (var e : near(point, 4))
+                        if (struck.add(e))
+                            damage(e, amount);
+                }
+            }
+            case BLAST_FORCE -> {
+                double amount = 15 + 2 * (power + BasicSpells.bonus(player, spell.definition, "void_magic"));
+                var struck = new java.util.HashSet<LivingEntity>();
+                for (double range = 3; range < 32; range += .5) {
+                    var point = player.getEyePosition().add(look.scale(range + .01));
+                    var block = BlockPos.containing(point);
+                    if (!level.isLoaded(block) || !level.getWorldBorder().isWithinBounds(block))
+                        break;
+                    level.explode(player, point.x, point.y, point.z, 2, Level.ExplosionInteraction.MOB);
+                    for (var e : near(point, 3))
+                        if (struck.add(e))
+                            damage(e, amount);
                 }
             }
             case DRAGON_BREATH, FIRE_BREATH, LIGHT_BEAM -> {
@@ -351,7 +422,7 @@ final class SpellCast {
                 });
             }
             case AIR_VORTEX -> {
-                return SpellSequence.channel(player, hand, 100, true, age -> {
+                return SpellSequence.channel(player, hand, spell, 100, true, age -> {
                     var point = player.getEyePosition().add(player.getLookAngle().scale(6));
                     for (var e : near(point, 6))
                         push(e, point.subtract(e.position()).normalize().scale(.5));

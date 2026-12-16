@@ -1,6 +1,9 @@
 package com.github.samenekochan.amagicway.registry;
 
 import java.util.Objects;
+import com.github.samenekochan.amagicway.entity.MagicalSword;
+import com.github.samenekochan.amagicway.entity.IceSculpture;
+import com.github.samenekochan.amagicway.entity.DecoyObelisk;
 import com.github.samenekochan.amagicway.entity.ChargedSkeleton;
 import com.github.samenekochan.amagicway.entity.SoulFragment;
 import com.github.samenekochan.amagicway.entity.TrappedSoul;
@@ -40,7 +43,22 @@ public final class ModEntities {
         ENTITIES.register("trapped_soul_fragment", () -> EntityType.Builder.of(TrappedSoul::new, MobCategory.MISC)
             .sized(.25F, .25F).updateInterval(1).build("amw:trapped_soul_fragment"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<MagicalSword>> MAGICAL_SWORD =
+        ENTITIES.register("thrown_item_projectile", () -> EntityType.Builder.of(MagicalSword::new, MobCategory.MISC)
+            .sized(.25F, .25F).noSave().updateInterval(1).build("amw:thrown_item_projectile"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<IceSculpture>> ICE_SCULPTURE =
+        ENTITIES.register("ice_sculpture", () -> EntityType.Builder.of(IceSculpture::new, MobCategory.MISC)
+            .sized(.6F, 1.9F).noSave().build("amw:ice_sculpture"));
+    public static final DeferredHolder<EntityType<?>, EntityType<DecoyObelisk>> DECOY_OBELISK =
+        ENTITIES.register("decoy_obelisk", () -> EntityType.Builder.of(DecoyObelisk::new, MobCategory.MISC)
+            .sized(.01F, 1).fireImmune().noSave().build("amw:decoy_obelisk"));
+
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(ICE_SCULPTURE.get(), IceSculpture.createMobAttributes().add(Attributes.MAX_HEALTH, 20)
+            .add(Attributes.ATTACK_DAMAGE, 1).add(Attributes.MOVEMENT_SPEED, .25).build());
+        event.put(DECOY_OBELISK.get(), DecoyObelisk.createMobAttributes().add(Attributes.MAX_HEALTH, 1)
+            .add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
         event.put(CHARGED_SKELETON.get(), ChargedSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 16)
             .add(Attributes.ATTACK_DAMAGE, 2).build());
         event.put(SOUL_FRAGMENT.get(), SoulFragment.createMobAttributes().add(Attributes.MAX_HEALTH, 1)

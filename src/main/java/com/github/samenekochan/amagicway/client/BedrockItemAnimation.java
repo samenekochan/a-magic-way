@@ -19,6 +19,8 @@ import team.unnamed.mocha.runtime.value.Function;
 // #anchor Animation : Read Original Bedrock Channels
 /** Reads source data without baking or replacing its animation expressions. */
 public final class BedrockItemAnimation {
+    public static final String PULL = "animation.item_hand.center_pull";
+    public static final String RISE = "animation.item_hand.rising";
     public static final String WIELD = "animation.item_hand.first_person";
     public static final String HOLD = "animation.item_hand.holding_cast";
     public static final String CAST = "animation.item_hand.casting";
@@ -90,15 +92,26 @@ public final class BedrockItemAnimation {
                 .div(16));
     }
 
+    public boolean supports(String clip) {
+        return clips.containsKey(clip);
+    }
+
     public BedrockItemAnimation(JsonObject animations, JsonObject geometry) {
         engine.scope().set("query", query);
         engine.scope().set("q", query);
+        var variables = new MutableObjectBinding();
+        variables.set("is_first_person", NumberValue.of(1));
+        engine.scope().set("variable", variables);
         JsonObject sourceClips = animations.getAsJsonObject("animations");
-        for (String name : List.of(WIELD, CAST, HOLD, RELEASE, STAFF_SIZE)) {
+        for (String name : List.of(WIELD, CAST, HOLD, RELEASE, STAFF_SIZE, PULL, RISE)) {
             JsonObject animation = sourceClips.getAsJsonObject(name);
+            if (animation == null && (name.equals(PULL) || name.equals(RISE)))
+                continue;
             if (animation == null)
                 throw new IllegalArgumentException("Missing original animation: " + name);
             JsonObject bone = animation.getAsJsonObject("bones").getAsJsonObject("rightitem");
+            if (bone == null)
+                bone = animation.getAsJsonObject("bones").getAsJsonObject("rightItem");
             clips.put(name,
                 new Clip(animation.has("animation_length") ? animation.get("animation_length").getAsDouble() : 0,
                     channel(bone.get("position"), 0), channel(bone.get("rotation"), 0), channel(bone.get("scale"), 1)));

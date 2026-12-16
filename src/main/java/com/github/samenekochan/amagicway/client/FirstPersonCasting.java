@@ -1,6 +1,7 @@
 package com.github.samenekochan.amagicway.client;
 
 import com.github.samenekochan.amagicway.spell.SelectionInput;
+import com.github.samenekochan.amagicway.spell.SpellPose;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.config.HudConfig;
 import com.github.samenekochan.amagicway.item.CastingWeaponUse;
@@ -105,7 +106,10 @@ public final class FirstPersonCasting {
         String clip = null;
         double seconds = 0;
         boolean activeHand = event.getHand() == hand && held == weapon;
-        if (activeHand && holdStart >= 0) {
+        var pose = SpellPose.read(player.getData(ModAttachments.SPELL_POSE), event.getHand());
+        if (pose != SpellPose.NONE && !SelectionInput.down(player)) {
+            clip = pose == SpellPose.PULL ? BedrockItemAnimation.PULL : BedrockItemAnimation.RISE;
+        } else if (activeHand && holdStart >= 0) {
             clip = BedrockItemAnimation.HOLD;
             seconds = (player.tickCount - holdStart + event.getPartialTick()) / 20.0;
         } else if (activeHand && chargeStart >= 0 && CastingWeaponUse.isCastable(player)) {

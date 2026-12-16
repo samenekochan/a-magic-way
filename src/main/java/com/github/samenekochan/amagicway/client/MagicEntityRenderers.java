@@ -21,7 +21,15 @@ public final class MagicEntityRenderers {
     }
 
     @SubscribeEvent
+    public static void models(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(MagicalSwordRenderer.MODEL);
+    }
+
+    @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.MAGICAL_SWORD.get(), MagicalSwordRenderer::new);
+        event.registerEntityRenderer(ModEntities.ICE_SCULPTURE.get(), IceSculptureRenderer::new);
+        event.registerEntityRenderer(ModEntities.DECOY_OBELISK.get(), DecoyRenderer::new);
         event.registerEntityRenderer(ModEntities.SOUL_FRAGMENT.get(), SoulRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAPPED_SOUL.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.CHARGED_SKELETON.get(), context -> new SkeletonRenderer<ChargedSkeleton>(context) {

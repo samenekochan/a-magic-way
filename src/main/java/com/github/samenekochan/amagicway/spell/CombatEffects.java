@@ -17,50 +17,117 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 @EventBusSubscriber(modid = AMagicWay.MODID)
 @SuppressWarnings("null")
 final class CombatEffects {
-    private static final Map<ServerPlayer, SpellCast> ATTACKS = new HashMap<>();
+    private static final class Attack {
+        final SpellCast cast;
+        final java.util.Set<LivingEntity> linked = new java.util.HashSet<>();
+        int hits;
+
+        Attack(SpellCast cast) {
+            this.cast = cast;
+            hits = switch (cast.spell) {
+                case ELECTROCUTE -> (int) Math.ceil(2 + 3 * cast.power);
+                case GRAVITY_PULL_ATTACK -> (int) Math.ceil(2 + cast.power);
+                default -> -1;
+            };
+        }
+    }
+
+    private static final Map<ServerPlayer, Attack> ATTACKS = new HashMap<>();
     private static final Map<ServerPlayer, SpellCast> SHIELDS = new HashMap<>();
     private static final Map<ServerPlayer, LivingEntity> LINKS = new HashMap<>();
-    private static final Map<ServerPlayer, LivingEntity> MARKS = new HashMap<>();
 
     private CombatEffects() {}
 
-    static LivingEntity marked(ServerPlayer player) {
-        var target = MARKS.get(player);
-        return target != null && target.isAlive() && target.level() == player.level() ? target : null;
+    record Guidance(LivingEntity target, double mix, long end) {
+        Vec3 steer(Vec3 position, Vec3 velocity) {
+            if (!target.isAlive() || target.level().getGameTime() >= end || velocity.lengthSqr() < .01)
+                return velocity;
+            var delta = target.position().add(0, 1, 0).subtract(position);
+            return velocity.lerp(delta.scale(1 / (delta.length() + .1)), mix);
+        }
+    }
+
+    private static final Map<ServerPlayer, Guidance> GUIDANCE = new HashMap<>();
+
+    static Guidance guidance(ServerPlayer player) {
+        var guide = GUIDANCE.get(player);
+        return guide != null && guide.target.level() == player.level() && guide.target.isAlive()
+            && player.level().getGameTime() < guide.end ? guide : null;
+    }
+
+    @SubscribeEvent
+    static void onLaunch(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide || event.loadedFromDisk()
+                || !(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile)
+                || !(projectile.getOwner() instanceof ServerPlayer owner))
+            return;
+        var guide = guidance(owner);
+        if (guide == null)
+            return;
+        SpellTimeline.run(owner, (int) (guide.end - owner.level().getGameTime()), age -> {
+            if (!projectile.isAlive() || projectile.level() != owner.level() || projectile.getOwner() != owner
+                    || guide != guidance(owner) || projectile.getDeltaMovement().lengthSqr() < .01)
+                return false;
+            if (age % 4 == 0) {
+                projectile.setDeltaMovement(guide.steer(projectile.position(), projectile.getDeltaMovement()));
+                projectile.hasImpulse = true;
+            }
+            return true;
+        }, () -> {});
     }
 
     static boolean cast(SpellCast c) {
         var player = c.player;
         if (c.spell == TARGETING_SHOOT || c.spell == ALTERNATE_DAMAGE) {
-            var target = c.target(64);
+            boolean mark = c.spell == TARGETING_SHOOT;
+            var target = mark ? c.near(c.aim(64), 3).stream().findFirst().orElse(null) : c.target(64);
             if (target == null)
                 return false;
-            boolean mark = c.spell == TARGETING_SHOOT;
-            var map = mark ? MARKS : LINKS;
-            if (map.putIfAbsent(player, target) != null)
+            if (mark) {
+                int duration = c.scaled(145, 80);
+                var guide = new Guidance(target, Math.clamp(.4 + .05 * c.power, .4, .9),
+                    c.level.getGameTime() + duration);
+                if (GUIDANCE.putIfAbsent(player, guide) != null)
+                    return false;
+                PrivateMarkers.show(player, java.util.List.of(target), duration);
+                SpellTimeline.run(player, duration, age -> target.isAlive() && target.level() == c.level,
+                    () -> GUIDANCE.remove(player, guide));
+                return true;
+            }
+            if (LINKS.putIfAbsent(player, target) != null)
                 return false;
-            int duration = mark ? c.scaled(150, 80) : 300;
-            if (mark)
-                SpellCast.buff(target, MobEffects.GLOWING, duration, 0);
-            SpellTimeline.run(player, duration, age -> {
+            SpellTimeline.run(player, 300, age -> {
                 if (age % 4 == 0)
-                    c.particles(mark ? ParticleTypes.CRIT : ParticleTypes.SOUL, target.getEyePosition(), .2, 2);
+                    c.particles(ParticleTypes.SOUL, target.getEyePosition(), .2, 2);
                 return target.isAlive() && target.level() == c.level;
-            }, () -> map.remove(player, target));
+            }, () -> LINKS.remove(player, target));
         } else if (c.spell == AEGIS) {
             SHIELDS.put(player, c);
             SpellTimeline.run(player, 400, age -> {
                 c.particles(ParticleTypes.ENCHANTED_HIT, player.getEyePosition().add(SpellCast.circle(age * .2, 1.4)), .3, 4);
                 return SHIELDS.get(player) == c;
             }, () -> SHIELDS.remove(player, c));
+        } else if (c.spell == BURNING_SLASH) {
+            if (!c.channel(4, false, age -> true))
+                return false;
+            c.particles(ParticleTypes.FLAME, c.origin.add(0, 1.25, 0), 2, 36);
+            for (var e : c.near(c.origin, 6)) {
+                SpellCast.attract(e, c.origin.add(0, -1, 0), 0, -1.25);
+                if (!e.isOnFire())
+                    e.hurt(c.level.damageSources().inFire(), (float) ((2 + c.power) / 3));
+                e.igniteForSeconds((float) (2 + c.power));
+            }
         } else {
-            ATTACKS.put(player, c);
+            var attack = new Attack(c);
+            if (ATTACKS.putIfAbsent(player, attack) != null)
+                return false;
             int duration = switch (c.spell) {
-                case POISONUS_ATTACK -> c.scaled(250, 60);
-                case CHAIN_DAMAGE -> c.scaled(205, 40);
-                default -> 200;
+                case POISONUS_ATTACK -> c.scaled(200, 60);
+                case CHAIN_DAMAGE -> c.scaled(200, 40);
+                default -> 72000;
             };
-            SpellTimeline.run(player, duration, age -> ATTACKS.get(player) == c, () -> ATTACKS.remove(player, c));
+            SpellTimeline.run(player, duration, age -> ATTACKS.get(player) == attack
+                && (c.spell == POISONUS_ATTACK || !player.isShiftKeyDown()), () -> finish(attack));
         }
         return true;
     }
@@ -88,33 +155,68 @@ final class CombatEffects {
                 || !event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)
                 || event.getNewDamage() <= 0)
             return;
-        var c = ATTACKS.get(player);
+        var attack = ATTACKS.get(player);
         var target = event.getEntity();
-        if (c == null || !c.enemy(target))
+        if (attack == null || !attack.cast.enemy(target))
             return;
-        if (c.spell != CHAIN_DAMAGE)
-            ATTACKS.remove(player);
+        var c = attack.cast;
         switch (c.spell) {
             case ELECTROCUTE -> {
-                c.lightning(target.position());
-                c.chain(target);
+                c.line(ParticleTypes.ELECTRIC_SPARK, player.getEyePosition(), target.getEyePosition());
+                c.damage(target, 2 + c.power);
+                SpellTimeline.run(player, 5, age -> {
+                    if (age < 5)
+                        return true;
+                    if (target.level() == c.level)
+                        c.near(target.position(), 7).stream().filter(e -> e != target).findFirst().ifPresent(e -> {
+                            c.line(ParticleTypes.ELECTRIC_SPARK, target.getEyePosition(), e.getEyePosition());
+                            c.damage(e, 1 + .5 * c.power);
+                        });
+                    return false;
+                }, () -> {});
             }
-            case GRAVITY_PULL_ATTACK -> pull(c, target.position());
-            case BURNING_SLASH -> {
-                target.igniteForSeconds(c.scaled(2, 1));
-                c.near(target.position(), 6).forEach(e -> e.igniteForSeconds(c.scaled(2, 1)));
+            case GRAVITY_PULL_ATTACK -> pull(c, target);
+            case POISONUS_ATTACK -> SpellCast.buff(target, MobEffects.POISON, c.scaled(30, 10),
+                (int) (.4 * BasicSpells.bonus(player, c.spell.definition, "dark_magic")));
+            case CHAIN_DAMAGE -> {
+                attack.linked.removeIf(e -> !e.isAlive() || e.level() != c.level);
+                for (var other : attack.linked) {
+                    if (other == target || !c.enemy(other))
+                        continue;
+                    c.line(ParticleTypes.WITCH, target.getEyePosition(), other.getEyePosition());
+                    c.damage(other, event.getNewDamage() * (.1 + .09 * c.power));
+                }
+                attack.linked.add(target);
             }
-            case POISONUS_ATTACK -> SpellCast.buff(target, MobEffects.POISON, c.scaled(30, 10), 1);
-            case CHAIN_DAMAGE -> c.chain(target);
             default -> throw new IllegalStateException(c.spell.name());
         }
+        if (attack.hits > 0 && --attack.hits == 0)
+            finish(attack);
+    }
+
+    private static void finish(Attack attack) {
+        var c = attack.cast;
+        if (ATTACKS.remove(c.player, attack) && c.spell != POISONUS_ATTACK)
+            c.spell.startCooldown(c);
+    }
+
+    private static void pull(SpellCast c, LivingEntity target) {
+        SpellTimeline.run(c.player, 20, age -> {
+            if (!target.isAlive() || target.level() != c.level)
+                return false;
+            pullTick(c, target.position(), target);
+            return true;
+        }, () -> {});
     }
 
     static void pull(SpellCast c, Vec3 center) {
-        c.repeat(20, 2, age -> {
-            c.particles(ParticleTypes.REVERSE_PORTAL, center, 1, 12);
-            for (var entity : c.near(center, 4))
-                SpellCast.push(entity, center.subtract(entity.position()).normalize().scale(1.25));
-        });
+        c.repeat(20, 1, age -> pullTick(c, center, null));
+    }
+
+    private static void pullTick(SpellCast c, Vec3 center, LivingEntity anchor) {
+        c.particles(ParticleTypes.REVERSE_PORTAL, center, 1, 6);
+        for (var entity : c.near(center, 4))
+            if (entity != anchor)
+                SpellCast.attract(entity, center.add(0, -1, 0), 0, 1.25);
     }
 }

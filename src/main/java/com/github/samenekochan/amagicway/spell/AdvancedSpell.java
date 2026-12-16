@@ -166,11 +166,24 @@ public enum AdvancedSpell {
 
     private boolean cast(ServerPlayer player, InteractionHand hand) {
         var cast = new SpellCast(this, player, hand);
-        if (SpellTimeline.remaining(player, definition) > 0 || !cast.execute())
+        if (SpellTimeline.remaining(player, definition) > 0)
             return false;
-        int duration = Math.max(minimum, (int) (cooldown + perPoint * cast.power));
-        if (duration > 0)
-            SpellTimeline.cooldown(player, definition, duration);
+        if (this == BLOOD_SURGE || this == MAGICAL_SWORD || this == BURNING_SLASH)
+            return SpellTimeline.castStack(cast);
+        if (!cast.execute())
+            return false;
+        if (this != ELECTROCUTE && this != GRAVITY_PULL_ATTACK && this != CHAIN_DAMAGE)
+            startCooldown(cast);
         return true;
+    }
+
+    void startCooldown(SpellCast cast) {
+        int duration = Math.max(minimum, (int) (cooldown + perPoint * cast.power));
+        if (this == POISONUS_ATTACK)
+            duration += Math.max(0, (int) (120 - 10 * cast.power));
+        if (this == TARGETING_SHOOT)
+            duration += Math.max(0, (int) (200 - 16 * cast.power));
+        if (duration > 0)
+            SpellTimeline.cooldown(cast.player, definition, duration);
     }
 }

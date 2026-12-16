@@ -11,6 +11,8 @@ import com.github.samenekochan.amagicway.item.SpellScrollItem;
 import com.github.samenekochan.amagicway.item.SpellScrolls;
 import com.github.samenekochan.amagicway.spell.SpellRegistry;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -31,6 +33,9 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class ModItems {
+    public static final TagKey<Item> RINGS = TagKey.create(Registries.ITEM,
+        ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "rings"));
+
     // #anchor ItemRegistry
     public static final DeferredRegister.Items ITEMS_REGISTRY = DeferredRegister.createItems(AMagicWay.MODID);
 

@@ -19,15 +19,20 @@ import com.github.samenekochan.amagicway.config.HudConfig;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
+import com.github.samenekochan.amagicway.compat.CuriosRings;
 import net.neoforged.fml.config.ModConfig;
 
 @Mod(AMagicWay.MODID)
 public class AMagicWay {
     public static final String MODID = ModConstants.MOD_ID;
+    public static final boolean HAS_CURIOS = ModList.get().isLoaded("curios");
 
     @SuppressWarnings("null")
     public AMagicWay(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, HudConfig.SPEC);
+        if (HAS_CURIOS)
+            CuriosRings.register();
         ModArmor.MATERIALS.register(bus);
         bus.addListener(ModArmor::addArmor);
         ModBlocks.BLOCKS.register(bus);
@@ -40,6 +45,7 @@ public class AMagicWay {
         ModAttachments.ATTACHMENTS.register(bus);
         ModEntities.ENTITIES.register(bus);
         bus.addListener(com.github.samenekochan.amagicway.spell.SelectionInput::register);
+        bus.addListener(com.github.samenekochan.amagicway.spell.PrivateMarkers::register);
         bus.addListener(ModEntities::attributes);
         bus.addListener(ModEntities::placements);
         CastingParticles.TYPES.register(bus);

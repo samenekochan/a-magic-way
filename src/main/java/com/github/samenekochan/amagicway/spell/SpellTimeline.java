@@ -26,7 +26,42 @@ final class SpellTimeline {
     private static final Map<Key, Timer> COOLDOWNS = new HashMap<>();
     private static final Map<ServerLevel, List<Task>> TASKS = new HashMap<>();
 
+    private record Stack(int used, int limit, long end) {}
+    private static final Map<Key, Stack> STACKS = new HashMap<>();
+
     private SpellTimeline() {}
+
+    // All charges share one window. Only Burning Slash refreshes it on each cast.
+    static boolean castStack(SpellCast cast) {
+        var spell = cast.spell;
+        var key = new Key(cast.player.getUUID(), spell.definition.id());
+        var previous = STACKS.get(key);
+        long now = cast.level.getGameTime();
+        boolean slash = spell == AdvancedSpell.BURNING_SLASH;
+        int duration = slash ? 200 : spell == AdvancedSpell.MAGICAL_SWORD ? 500 :
+            Math.max(200, cast.scaled(600, -50));
+        int limit = slash ? Math.min(4, cast.scaled(1, .5)) : spell == AdvancedSpell.MAGICAL_SWORD ? 5 : 3;
+        if (previous == null || previous.end <= now)
+            previous = new Stack(0, limit, now + duration);
+        if (previous.used >= previous.limit || !cast.execute())
+            return false;
+        var stack = new Stack(previous.used + 1, previous.limit, slash ? now + duration : previous.end);
+        STACKS.put(key, stack);
+        int remaining = (int) (stack.end - now);
+        if (stack.used == stack.limit)
+            cooldown(cast.player, spell.definition, remaining);
+        run(cast.player, remaining, age -> STACKS.get(key) == stack, () -> {
+            if (STACKS.remove(key, stack) && slash)
+                spell.startCooldown(cast);
+        });
+        return true;
+    }
+
+    static long swordRecall(ServerPlayer owner) {
+        var stack = STACKS.get(new Key(owner.getUUID(), AdvancedSpell.MAGICAL_SWORD.definition.id()));
+        long now = owner.level().getGameTime();
+        return stack == null || stack.end <= now ? now + 500 : stack.end;
+    }
 
     static void cooldown(ServerPlayer owner, SpellDefinition spell, int duration) {
         COOLDOWNS.put(new Key(owner.getUUID(), spell.id()), new Timer(owner.level().getGameTime(), duration));
@@ -84,6 +119,7 @@ final class SpellTimeline {
 
     @SubscribeEvent
     static void stop(ServerStoppedEvent event) {
+        STACKS.clear();
         TASKS.clear();
         COOLDOWNS.clear();
     }

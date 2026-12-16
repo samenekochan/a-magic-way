@@ -60,11 +60,12 @@ abstract class SpellSequence {
     }
 
     // #anchor Spells : Timed channels and follow-up interactions
-    static boolean channel(ServerPlayer player, InteractionHand hand, int duration, boolean requiresUse,
+    static boolean channel(ServerPlayer player, InteractionHand hand, AdvancedSpell spell, int duration, boolean requiresUse,
             java.util.function.IntPredicate action, Runnable onRelease) {
         if (active(player))
             return false;
         var stack = player.getItemInHand(hand);
+        var pose = SpellPose.forSpell(spell);
         int total = Math.clamp(duration, 1, 72000);
         if (requiresUse)
             player.displayClientMessage(Component.translatable("message.amw.interact_spell"), true);
@@ -78,6 +79,8 @@ abstract class SpellSequence {
                 boolean using = caster.isUsingItem() && caster.getUseItem() == stack;
                 if (requiresUse)
                     CastingService.castable(caster, using);
+                if (pose != SpellPose.NONE)
+                    (requiresUse && !using ? SpellPose.NONE : pose).sync(caster, hand);
                 if (!requiresUse || using) {
                     if (!action.test(elapsed++))
                         return false;
@@ -96,6 +99,8 @@ abstract class SpellSequence {
 
             @Override
             void finish() {
+                if (pose != SpellPose.NONE)
+                    SpellPose.NONE.sync(player, hand);
                 if (elapsed >= total && onRelease != null)
                     onRelease.run();
             }

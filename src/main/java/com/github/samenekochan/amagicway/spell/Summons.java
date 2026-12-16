@@ -3,6 +3,7 @@ package com.github.samenekochan.amagicway.spell;
 import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
 import com.github.samenekochan.amagicway.AMagicWay;
 import java.util.Comparator;
+import com.github.samenekochan.amagicway.registry.ModEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -74,8 +75,8 @@ final class Summons {
             case VEX_ARMY -> EntityType.VEX;
             case IRON_GOLEM_GUARD -> EntityType.IRON_GOLEM;
             case ASTRAL_MOUNT -> EntityType.SKELETON_HORSE;
-            case ICE_SCULPTURE -> EntityType.SNOW_GOLEM;
-            case DECOY_OBELISK -> EntityType.IRON_GOLEM;
+            case ICE_SCULPTURE -> ModEntities.ICE_SCULPTURE.get();
+            case DECOY_OBELISK -> ModEntities.DECOY_OBELISK.get();
             default -> throw new IllegalStateException(c.spell.name());
         };
         int count = switch (c.spell) {
@@ -87,17 +88,21 @@ final class Summons {
             case BEES_ARMY -> 450;
             case SKELETON_SERVANT, ZOMBIE_SERVANT -> 6000;
             case ICE_SCULPTURE -> 560;
-            case DECOY_OBELISK, IRON_GOLEM_GUARD -> 600;
+            case DECOY_OBELISK -> 300;
+            case IRON_GOLEM_GUARD -> 600;
             default -> 1200;
         };
-        boolean decoy = c.spell == ICE_SCULPTURE || c.spell == DECOY_OBELISK;
+        boolean decoy = c.spell == DECOY_OBELISK;
+        var alerted = new java.util.HashSet<java.util.UUID>();
         boolean spawned = false;
         for (int i = 0; i < count; i++) {
             var mob = type.create(c.level);
             if (mob == null)
                 continue;
             var pos = count > 1 ? c.origin.add(SpellCast.circle(i * Math.TAU / count, 2)) :
-                c.spell == ASTRAL_MOUNT ? c.origin : c.floor(c.aim(c.spell == DECOY_OBELISK ? 18 : 16));
+                c.spell == ASTRAL_MOUNT || c.spell == ICE_SCULPTURE ? c.origin : c.floor(c.aim(decoy ? 18 : 16));
+            if (decoy)
+                pos = net.minecraft.core.BlockPos.containing(pos).getBottomCenter();
             mob.setPos(pos);
             if (!c.level.isLoaded(mob.blockPosition()) || !c.level.getWorldBorder().isWithinBounds(mob.blockPosition()))
                 continue;
@@ -107,11 +112,23 @@ final class Summons {
             mob.setCanPickUpLoot(false);
             if (mob instanceof AbstractSkeleton skeleton)
                 skeleton.setItemSlot(EquipmentSlot.MAINHAND, Items.BOW.getDefaultInstance());
-            if (decoy)
-                mob.setNoAi(true);
+            if (c.spell == ICE_SCULPTURE) {
+                mob.setCustomName(c.player.getName());
+                mob.setYRot(c.player.getYRot());
+                for (var slot : EquipmentSlot.values()) {
+                    if (slot == EquipmentSlot.BODY)
+                        continue;
+                    mob.setItemSlot(slot, c.player.getItemBySlot(slot).copy());
+                    mob.setDropChance(slot, 0);
+                }
+            }
             if (!c.level.addFreshEntity(mob))
                 continue;
             spawned = true;
+            if (c.spell == ICE_SCULPTURE) {
+                SpellCast.attract(c.player, c.origin.add(c.look.scale(2)), 0, -2);
+                c.particles(ParticleTypes.SNOWFLAKE, c.origin.add(0, 1, 0), .6, 30);
+            }
             if (mob instanceof AbstractHorse horse) {
                 horse.setTamed(true);
                 horse.setOwnerUUID(c.player.getUUID());
@@ -121,17 +138,23 @@ final class Summons {
             SpellTimeline.run(c.player, lifetime, age -> {
                 if (!mob.isAlive() || mob.level() != c.level)
                     return false;
+                if (decoy) {
+                    if (age > 20)
+                        for (var enemy : c.near(mob.position(), 6)) {
+                            if (enemy.distanceToSqr(mob) < .25 || !alerted.add(enemy.getUUID()))
+                                continue;
+                            c.particles(ParticleTypes.CRIT, enemy.position(), .25, 6);
+                            if (enemy instanceof Mob other && other.getTarget() == mob)
+                                continue;
+                            enemy.hurt(c.level.damageSources().indirectMagic(mob, mob), .01F);
+                        }
+                    return true;
+                }
                 if (age % 10 != 1)
                     return true;
-                c.particles(decoy ? ParticleTypes.SNOWFLAKE : ParticleTypes.ENCHANT, mob.position(), .4, 4);
+                c.particles(c.spell == ICE_SCULPTURE ? ParticleTypes.SNOWFLAKE : ParticleTypes.ENCHANT, mob.position(), .4, 4);
                 var enemies = c.near(mob.position(), 16).stream().filter(e -> e instanceof Monster).toList();
-                if (decoy) {
-                    for (var enemy : enemies) {
-                        ((Mob) enemy).setTarget(mob);
-                        if (enemy.distanceTo(mob) <= 3)
-                            c.damage(enemy, 2);
-                    }
-                } else if (!(mob instanceof AbstractHorse)) {
+                if (!(mob instanceof AbstractHorse)) {
                     var enemy = enemies.stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
                     mob.setTarget(enemy);
                     if (enemy != null && c.spell == BEES_ARMY) {
