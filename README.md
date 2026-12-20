@@ -26,6 +26,18 @@ included under `META-INF/licenses` in the release JAR.
 
 Run `./gradlew build` to create and verify `build/libs/amw-<version>.jar`.
 
+### Optional recipe viewers
+
+When both viewers are installed, A Magic Way registers its recipes only with EMI.
+Install JEI or EMI on the client to browse recipes for the Magic Learning
+Station, Magic Reinforcement Table and Spell Binding Table. Look up a table's
+uses to see its recipes. Bookshelf counts are placement requirements.
+Binding and attribute upgrades show examples using the item's default state.
+Your item's contents and remaining points determine which upgrades are available.
+
+Developers can run `./gradlew runClient -PwithJei` or
+`./gradlew runClient -PwithEmi` to test either integration.
+
 ### Optional ring slots
 
 With [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios)

@@ -52,15 +52,26 @@ final class DirtWallRenderer extends EntityRenderer<WallEntity> {
     // #anchor Dirt Wall : Local rotational shake, never change the player aim
     private static float shakeStrength;
     private static long shakeTick = -1;
-    private static long lightningTick = -1;
-    private static float lightningStrength;
+    private static long pulseTick = -1;
+    private static float pulseStrength;
+    private static int pulseDuration = 1;
 
-    static void lightningShake(net.minecraft.client.multiplayer.ClientLevel level, Vec3 point) {
+    static void pulse(net.minecraft.client.multiplayer.ClientLevel level, Vec3 point, int radius, int duration, float amplitude) {
         var player = Minecraft.getInstance().player;
-        if (player == null || player.distanceToSqr(point) >= 256)
+        if (player == null || player.distanceToSqr(point) >= radius * radius)
             return;
-        lightningTick = level.getGameTime();
-        lightningStrength = .1F * (1 - (float) player.position().distanceTo(point) / 16);
+        long now = level.getGameTime();
+        float strength = amplitude * (1 - (float) player.position().distanceTo(point) / radius);
+        if (strength < pulseAt(now))
+            return;
+        pulseTick = now;
+        pulseStrength = strength;
+        pulseDuration = duration;
+    }
+
+    private static float pulseAt(long now) {
+        long age = now - pulseTick;
+        return age >= 0 && age < pulseDuration ? pulseStrength * (1 - (float) age / pulseDuration) : 0;
     }
 
     @SubscribeEvent
@@ -87,9 +98,7 @@ final class DirtWallRenderer extends EntityRenderer<WallEntity> {
             return;
         long now = client.level.getGameTime();
         float strength = now == shakeTick ? shakeStrength : 0;
-        long age = now - lightningTick;
-        if (age >= 0 && age < 10)
-            strength = Math.max(strength, lightningStrength * (1 - age / 10F));
+        strength = Math.max(strength, pulseAt(now));
         if (strength <= 0)
             return;
         strength *= client.options.screenEffectScale().get().floatValue();

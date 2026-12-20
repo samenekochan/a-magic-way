@@ -27,6 +27,20 @@ public class TimedSpellEntity extends Entity {
         setRot(entity.getYRot(), entity.getXRot());
     }
 
+    // Repeated hits refresh the existing bubble instead of stacking translucent shells.
+    public static void enclose(ServerLevel level, LivingEntity target, int duration, boolean small) {
+        var type = small ? ModEntities.SMALL_BUBBLE.get() : ModEntities.BUBBLE_TRAP.get();
+        for (var bubble : level.getEntities(type, target.getBoundingBox().inflate(2),
+                entity -> target.getUUID().equals(entity.subject))) {
+            bubble.lifetime = Math.max(bubble.lifetime, (int) bubble.age() + duration);
+            return;
+        }
+        var bubble = new TimedSpellEntity(type, level, duration);
+        bubble.follow(target);
+        bubble.setPos(target.getBoundingBox().getCenter());
+        level.addFreshEntity(bubble);
+    }
+
     public void freeze(LivingEntity target, float damage) {
         follow(target);
         this.damage = damage;
@@ -37,6 +51,11 @@ public class TimedSpellEntity extends Entity {
             discard();
         } else if (getType() == ModEntities.TORNADO.get() && target instanceof ServerPlayer caster) {
             ElementalSpells.swirl(caster, position());
+        } else if (getType() == ModEntities.BUBBLE_TRAP.get() || getType() == ModEntities.SMALL_BUBBLE.get()) {
+            if (!target.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION))
+                discard();
+            else
+                setPos(target.getBoundingBox().getCenter());
         } else if (getType() == ModEntities.FREEZE_EFFECT.get()) {
             if (target.onGround()) {
                 target.setDeltaMovement(0, 0, 0);

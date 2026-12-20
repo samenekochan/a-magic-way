@@ -57,6 +57,14 @@ sourceSets.main.resources {
 }
 
 repositories {
+    maven {
+        url = uri('https://maven.blamejared.com')
+        content { includeGroup 'mezz.jei' }
+    }
+    maven {
+        url = uri('https://maven.terraformersmc.com/releases')
+        content { includeGroup 'dev.emi' }
+    }
     mavenCentral()
     maven {
         name = 'Curios'
@@ -184,12 +192,12 @@ dependencies {
     compileOnly "com.zigythebird.playeranim:PlayerAnimationLibCore:${pal_version}"
     palClientMod "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
 
-    // Example optional mod dependency with JEI
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+    def jei = "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    def emi = "dev.emi:emi-neoforge:${emi_version}"
+    compileOnly(jei) { transitive = false }
+    compileOnly(emi) { transitive = false }
+    if (project.hasProperty('withJei')) localRuntime(jei) { transitive = false }
+    if (project.hasProperty('withEmi')) localRuntime(emi) { transitive = false }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

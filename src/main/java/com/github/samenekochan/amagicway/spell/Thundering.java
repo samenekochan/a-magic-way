@@ -113,7 +113,7 @@ final class Thundering {
             target.getZ(), 1, 0, 0, 0, 0);
     }
 
-    private static void arc(LivingEntity from, Vec3 destination) {
+    static void arc(LivingEntity from, Vec3 destination) {
         var origin = from.getEyePosition();
         var delta = destination.subtract(origin);
         var effect = ModEntities.THUNDER_EFFECT.get().create(from.level());

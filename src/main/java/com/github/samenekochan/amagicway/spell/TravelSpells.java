@@ -103,6 +103,10 @@ final class TravelSpells {
                 if (!safe(world, p, exit))
                     return false;
                 var recent = new HashMap<UUID, Integer>();
+                if (c.spell == WARP) {
+                    SpellCircle.WARP.spawn(c, entry);
+                    SpellCircle.WARP_EXIT.spawn(c, exit);
+                }
                 int life = c.spell == PORTALS ? 360 : 100;
                 c.repeat(life, 2, age -> {
                     for (var gate : new Vec3[] {entry, exit}) {
@@ -159,7 +163,7 @@ final class TravelSpells {
                     c.scaled(c.spell == FLIGHT ? 300 : 400, 40);
                 SpellTimeline.run(p, life, age -> {
                     if (c.spell == BLAZING_TRAIL && age % 4 == 0) {
-                        c.particles(ParticleTypes.FLAME, p.position(), .5, 8);
+                        SpellEffect.BLAZING_TRAIL.spawn(c, p.position());
                         c.near(p.position(), 3).forEach(e -> e.igniteForSeconds(c.scaled(1, 1)));
                     }
                     if (c.spell == DEVINE_ASCENSION && p.isUsingItem()) {

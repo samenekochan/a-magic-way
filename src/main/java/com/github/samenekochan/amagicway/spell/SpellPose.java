@@ -5,13 +5,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 
 public enum SpellPose {
-    NONE, PULL, RISE;
+    NONE, PULL, RISE, ROTATE_LEFT;
 
     static SpellPose forSpell(AdvancedSpell spell) {
         return switch (spell) {
             case BLOOD_DRAIN, PROVOKE -> RISE;
             case BURNING_WALL, DRAGON_BREATH, FIRE_BREATH, MACHINE_GUN_ARROW, AIR_VORTEX,
-                LIGHT_BEAM, WIND_WHIRL, BURNING_SLASH -> PULL;
+                LIGHT_BEAM -> PULL;
+            case WIND_WHIRL, BURNING_SLASH -> ROTATE_LEFT;
             default -> NONE;
         };
     }
@@ -25,6 +26,7 @@ public enum SpellPose {
 
     public static SpellPose read(int value, InteractionHand hand) {
         int pose = hand == InteractionHand.MAIN_HAND ? value : -value;
-        return pose == PULL.ordinal() ? PULL : pose == RISE.ordinal() ? RISE : NONE;
+        return pose == ROTATE_LEFT.ordinal() ? ROTATE_LEFT : pose == PULL.ordinal() ? PULL
+            : pose == RISE.ordinal() ? RISE : NONE;
     }
 }

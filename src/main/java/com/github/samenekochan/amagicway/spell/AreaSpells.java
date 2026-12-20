@@ -93,6 +93,18 @@ final class AreaSpells {
         }
 
         void start() {
+            switch (c.spell) {
+                case TENTACLE, TENTACLE_AREA -> {
+                    for (int i = 0; i < 6; i++)
+                        SpellEffect.TENTACLE_SHADOW.spawn(c, c.scatter(center, 3));
+                }
+                case SOUL_DEVOUR -> SpellCircle.SOUL_DEVOUR.spawn(c, center);
+                case DEVINE_JUDGEMENT -> SpellCircle.DEVINE_JUDGEMENT.spawn(c, center);
+                case MUTATION_VINES -> SpellCircle.MUTATION_VINES.spawn(c, center);
+                case TURN_UNDEAD -> SpellCircle.TURN_UNDEAD.spawn(c, center);
+                case FANG_BUFFER -> SpellCircle.FANG_BUFFER.spawn(c, center);
+                default -> {}
+            }
             int duration = switch (c.spell) {
                 case FIRE_OBELISK, FIRE_OBELISK_AREA, ENTANGLED -> c.scaled(200, 20);
                 case ABSOLUTE_AREA -> c.scaled(15, 2);
@@ -133,7 +145,30 @@ final class AreaSpells {
             }
             if (c.spell == ILLUMINATE)
                 ElementalSpells.summon(c.level, ModEntities.LIGHT_SOURCE.get(), center, duration);
-            c.repeat(duration, interval, this::pulse);
+            var visual = switch (c.spell) {
+                case TENTACLE, TENTACLE_AREA -> ModEntities.TENTACLE.get();
+                case HEALING_TOTEM -> ModEntities.HEALING_TOTEM.get();
+                case ATOMIC_HOLE -> ModEntities.ATOMIC_HOLE.get();
+                case MUTATION_VINES -> ModEntities.MUTATION_VINES.get();
+                case FIRE_OBELISK, FIRE_OBELISK_AREA -> ModEntities.FIRE_OBELISK.get();
+                case ICE_GLACE -> ModEntities.ICE_CHUNK.get();
+                default -> null;
+            };
+            if (visual == null) {
+                c.repeat(duration, interval, this::pulse);
+                return;
+            }
+            var at = c.spell == ATOMIC_HOLE ? center.add(0, 1, 0) : center;
+            var model = ElementalSpells.summon(c.level, visual, at, duration);
+            pulse(0);
+            SpellTimeline.run(c.player, duration, age -> {
+                if (age < duration && age % interval == 0)
+                    pulse(age);
+                return true;
+            }, () -> {
+                if (model != null)
+                    model.discard();
+            });
         }
 
         void pulse(int age) {
@@ -157,7 +192,11 @@ final class AreaSpells {
                 }
                 case ABSOLUTE_AREA, WIND_BARRIER, WATER_FOUNTAIN, WATER_PUDDING -> {
                     boolean water = c.spell == WATER_FOUNTAIN || c.spell == WATER_PUDDING;
-                    c.particles(water ? ParticleTypes.SPLASH : ParticleTypes.CLOUD, center, 1.5, 14);
+                    if (c.spell == WATER_FOUNTAIN) {
+                        if (age % 20 == 0)
+                            SpellEffect.WATER_FOUNTAIN.spawn(c, center);
+                    } else
+                        c.particles(water ? ParticleTypes.SPLASH : ParticleTypes.CLOUD, center, 1.5, 14);
                     var targets = ElementalSpells.targets(c.player, center, water ? 4 : 6, water);
                     for (var e : targets) {
                         if (water) {
@@ -171,9 +210,16 @@ final class AreaSpells {
                 case FIRE_OBELISK, FIRE_OBELISK_AREA, LAVA_LAND, SCORCH, SCORCHING_ASH -> {
                     boolean tower = c.spell == FIRE_OBELISK || c.spell == FIRE_OBELISK_AREA;
                     double size = c.spell == SCORCH ? 4 + .25 * c.power : c.spell == SCORCHING_ASH ? 3 + .35 * c.power : 6;
-                    for (int i = 0; i < 8; i++)
-                        c.particles(tower ? ParticleTypes.FLAME : ParticleTypes.LAVA,
-                            tower ? center.add(0, i * .45, 0) : c.scatter(center, size), .3, 4);
+                    if (tower)
+                        SpellEffect.FIRE_SPREAD_MAGIC_EFFECT.spawn(c, center.add(0, 1.5, 0));
+                    else if (c.spell == SCORCHING_ASH) {
+                        if (age % 20 == 0)
+                            SpellEffect.SMOKE_ASH.spawn(c, center);
+                    } else if (c.spell == LAVA_LAND) {
+                        if (age % 20 == 0)
+                            SpellEffect.FIRE_LAND_CIRCLE.spawn(c, center);
+                    } else
+                        SpellEffect.FIRE_DRIP_EFFECT.spawn(c, c.scatter(center, size));
                     for (var e : c.near(center, size)) {
                         e.igniteForSeconds(c.spell == SCORCH ? c.scaled(3, 2) : c.scaled(1, 1));
                         if (c.spell == SCORCHING_ASH)
@@ -204,8 +250,9 @@ final class AreaSpells {
                     }
                 }
                 case ENTANGLED, MUTATION_VINES -> {
-                    c.particles(ParticleTypes.HAPPY_VILLAGER, center, 1, 6);
                     boolean root = c.spell == MUTATION_VINES;
+                    if (!root)
+                        SpellEffect.ENTANGLED.spawn(c, center, new Vec3(4 + .4 * c.power, 3, 0));
                     for (var e : c.near(center, root ? 1.5 : 4 + .4 * c.power)) {
                         buff(e, MobEffects.MOVEMENT_SLOWDOWN, 5, root ? 255 : 3);
                         buff(e, MobEffects.WEAKNESS, 5, 2);
@@ -220,7 +267,10 @@ final class AreaSpells {
                             c.damage(e, e.getHealth() < 10 ? 1000 : .1 + .2 * c.power);
                 }
                 case AREA_HEALS, HEALING_TOTEM, BURNING_HEALS -> {
-                    c.particles(ParticleTypes.HAPPY_VILLAGER, center.add(0, 1, 0), 1, 6);
+                    if (c.spell == BURNING_HEALS)
+                        SpellEffect.FIRE_DRIP_EFFECT.spawn(c, c.scatter(center, 5));
+                    else
+                        SpellEffect.POTION_EFFECT.spawn(c, center, new Vec3(5, c.spell == AREA_HEALS ? 40 : 25, 1));
                     c.heal(center, 6, (c.spell == AREA_HEALS ? .3 : .1) * (1 + c.power), false);
                     if (c.spell == BURNING_HEALS)
                         for (var e : c.near(center, 6))
@@ -249,8 +299,6 @@ final class AreaSpells {
                 }
                 case TENTACLE, TENTACLE_AREA -> {
                     var tip = center.add(circle(age * .1, 1)).add(0, 2, 0);
-                    for (int i = 0; i < 8; i++)
-                        c.particles(ParticleTypes.SQUID_INK, center.lerp(tip, i / 8.0), .08, 2);
                     for (var e : c.near(center, 4)) {
                         push(e, tip.subtract(e.position()).normalize().scale(.2));
                         c.damage(e, 2);
@@ -258,8 +306,8 @@ final class AreaSpells {
                 }
                 case FANG_BUFFER -> c.near(center, 8).forEach(e -> c.fang(e.position(), 1));
                 case ICE_GLACE -> {
-                    c.particles(ParticleTypes.SNOWFLAKE, center.add(0, (19 - age) * .6, 0), 1, 44);
                     if (age == 19) {
+                        c.particles(ParticleTypes.SNOWFLAKE, center, 1, 44);
                         c.near(center, 4).forEach(e -> c.damage(e, 10));
                         c.freeze(center, 4, 60);
                     }

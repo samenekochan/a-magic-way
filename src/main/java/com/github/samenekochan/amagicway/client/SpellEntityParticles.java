@@ -31,7 +31,8 @@ public final class SpellEntityParticles {
     }
 
     static boolean uses(ResourceLocation id) {
-        return LIGHT.equals(id) || FIRE.equals(id) || CastingParticles.WATER_BOMB.getId().equals(id)
+        return CastingParticles.EFFECTS.values().stream().anyMatch(type -> type.getId().equals(id))
+            || LIGHT.equals(id) || FIRE.equals(id) || CastingParticles.WATER_BOMB.getId().equals(id)
             || CastingParticles.FIRE_IMPACT.getId().equals(id) || CastingParticles.WIND_MAGIC_EFFECT.getId().equals(id)
             || IMPACT.equals(id) || TRAIL.equals(id) || CastingParticles.THUNDER_IMPACT.getId().equals(id);
     }

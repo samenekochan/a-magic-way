@@ -56,6 +56,30 @@ public final class CastingParticleRenderer {
     @SubscribeEvent
     @SuppressWarnings("null")
     public static void registerImpacts(RegisterParticleProvidersEvent event) {
+        SlashParticle.register(event);
+        CircleParticle.register(event);
+        CastingParticles.EFFECTS.forEach((effect, type) -> event.registerSpecial(type.get(),
+            (particle, world, x, y, z, dx, dy, dz) -> {
+                var location = new Vec3(x, y, z);
+                var ray = new Vec3(dx, dy, dz);
+                var tint = switch (effect) {
+                    case MAGIC_SWIRL -> new Color(.49F, .91F, .4F, 1);
+                    case POTION_EFFECT -> new Color(.43F, 1, .73F, 1);
+                    default -> Color.WHITE;
+                };
+                var variables = switch (effect) {
+                    case TENTACLE_SHADOW -> new Variable[] { new Variable("variable.duration", 5) };
+                    case FIRE_LAND_CIRCLE -> new Variable[] { new Variable("variable.scale", 4) };
+                    case WATER_FOUNTAIN -> vector("modifier", new Vec3(10, 2, 10));
+                    case MAGIC_SWIRL -> vector("modifier", new Vec3(4, .4, 0));
+                    case ENTANGLED -> vector("range_and_density", ray);
+                    case POTION_EFFECT -> vector("size_density_and_duration", ray);
+                    case FROSTBITE, BLAST_FORCE_EFFECT, LIGHT_BEAM_EFFECT -> direction(ray);
+                    default -> new Variable[0];
+                };
+                spawn(world, type.getId(), location, tint, world.getGameTime(), variables);
+                return null;
+            }));
         event.registerSpriteSet(CastingParticles.EARTH_SMOKE.get(), sprites ->
             (type, world, x, y, z, dx, dy, dz) -> new EarthSmokeParticle(world, sprites, x, y, z, dx));
         for (var particle : java.util.List.of(CastingParticles.WATER_BOMB, CastingParticles.FIRE_IMPACT,
@@ -66,7 +90,15 @@ public final class CastingParticleRenderer {
             });
         }
         event.registerSpecial(CastingParticles.LIGHTNING_SHAKE.get(), (type, world, x, y, z, dx, dy, dz) -> {
-            DirtWallRenderer.lightningShake(world, new Vec3(x, y, z));
+            DirtWallRenderer.pulse(world, new Vec3(x, y, z), 16, 10, .1F);
+            return null;
+        });
+        event.registerSpecial(CastingParticles.METEOR_WAVE.get(), (type, world, x, y, z, dx, dy, dz) -> {
+            DirtWallRenderer.pulse(world, new Vec3(x, y, z), 32, 10, .01F);
+            return null;
+        });
+        event.registerSpecial(CastingParticles.METEOR_END.get(), (type, world, x, y, z, dx, dy, dz) -> {
+            DirtWallRenderer.pulse(world, new Vec3(x, y, z), 32, 40, .1F);
             return null;
         });
         event.registerSpecial(CastingParticles.THUNDER_IMPACT.get(), (type, world, x, y, z, dx, dy, dz) -> {
@@ -140,9 +172,23 @@ public final class CastingParticleRenderer {
         CHARGES.keySet().retainAll(active);
     }
 
+    private static Variable[] vector(String name, Vec3 value) {
+        String key = "variable." + name + ".";
+        return new Variable[] { new Variable(key + "x", (float) value.x), new Variable(key + "y", (float) value.y),
+            new Variable(key + "z", (float) value.z) };
+    }
+
+    private static Variable[] direction(Vec3 ray) {
+        var normal = ray.normalize();
+        return new Variable[] { new Variable("variable.direction_script.speed", (float) ray.length()),
+            new Variable("variable.direction_script.direction_x", (float) normal.x),
+            new Variable("variable.direction_script.direction_y", (float) normal.y),
+            new Variable("variable.direction_script.direction_z", (float) normal.z) };
+    }
+
     // #anchor Client : Particle Storm Boundary And Bounded Emitters
     static void spawn(@Nonnull ClientLevel currentLevel, @Nonnull ResourceLocation id, @Nonnull Vec3 origin, Color color,
-        long now) {
+        long now, Variable... variables) {
         var engine = MolangParticleEngine.INSTANCE;
         if (!engine.id2Emitter().containsKey(id) || !engine.id2Particle().containsKey(id)) {
             if (REPORTED.add(id))
@@ -153,9 +199,12 @@ public final class CastingParticleRenderer {
         if (EMISSIONS.size() >= MAX_EMITTERS)
             return;
         try {
-            var emitter = new PresetVarsParticleEmitter(currentLevel, origin, id, false,
-                new Variable("variable.color.r", color.red()), new Variable("variable.color.g", color.green()),
-                new Variable("variable.color.b", color.blue()), new Variable("variable.color.a", color.alpha()));
+            var preset = java.util.Arrays.copyOf(variables, variables.length + 4);
+            preset[variables.length] = new Variable("variable.color.r", color.red());
+            preset[variables.length + 1] = new Variable("variable.color.g", color.green());
+            preset[variables.length + 2] = new Variable("variable.color.b", color.blue());
+            preset[variables.length + 3] = new Variable("variable.color.a", color.alpha());
+            var emitter = new PresetVarsParticleEmitter(currentLevel, origin, id, false, preset);
             engine.addEmitter(emitter);
             EMISSIONS.addLast(new Emission(emitter, now + EMITTER_TICKS));
         } catch (RuntimeException exception) {

@@ -46,6 +46,34 @@ public final class MagicEntityRenderers {
         event.registerEntityRenderer(ModEntities.MAGIC_ORB.get(), OrbRenderer::new);
         event.registerEntityRenderer(ModEntities.MAGIC_ICICLE.get(), IcicleRenderer::new);
         event.registerEntityRenderer(ModEntities.ICE_SPIKE.get(), IceSpikeRenderer::new);
+        event.registerEntityRenderer(ModEntities.MUTATION_VINES.get(),
+            context -> new SpellModelRenderer(context, "mutation_vines"));
+        event.registerEntityRenderer(ModEntities.LEVIATHAN_AURA.get(),
+            context -> new SpellModelRenderer(context, "leviathan_aura"));
+        event.registerEntityRenderer(ModEntities.ANCOR.get(),
+            context -> new SpellModelRenderer(context, "ancor"));
+        event.registerEntityRenderer(ModEntities.CHARGED_ANCOR.get(),
+            context -> new SpellModelRenderer(context, "charged_ancor"));
+        event.registerEntityRenderer(ModEntities.ATOMIC_HOLE.get(),
+            context -> new SpellModelRenderer(context, "atomic_hole"));
+        event.registerEntityRenderer(ModEntities.MJOLNIR.get(),
+            context -> new SpellModelRenderer(context, "mjolnir"));
+        event.registerEntityRenderer(ModEntities.FIREFLIES_SOUL.get(),
+            context -> new SpellModelRenderer(context, "fireflies_soul"));
+        event.registerEntityRenderer(ModEntities.FIRE_OBELISK.get(),
+            context -> new SpellModelRenderer(context, "fire_obelisk"));
+        event.registerEntityRenderer(ModEntities.BUBBLE_TRAP.get(),
+            context -> new SpellModelRenderer(context, "bubble_trap"));
+        event.registerEntityRenderer(ModEntities.SMALL_BUBBLE.get(),
+            context -> new SpellModelRenderer(context, "bubble_trap"));
+        event.registerEntityRenderer(ModEntities.AEGIS_AURA.get(),
+            context -> new SpellModelRenderer(context, "aegis_aura"));
+        event.registerEntityRenderer(ModEntities.HEALING_TOTEM.get(),
+            context -> new SpellModelRenderer(context, "healing_totem"));
+        event.registerEntityRenderer(ModEntities.TENTACLE.get(),
+            context -> new SpellModelRenderer(context, "tentacle"));
+        event.registerEntityRenderer(ModEntities.ICE_CHUNK.get(),
+            context -> new SpellModelRenderer(context, "ice_chunk"));
         event.registerEntityRenderer(ModEntities.TORNADO.get(), TornadoRenderer::new);
         event.registerEntityRenderer(ModEntities.THUNDER_EFFECT.get(), ThunderRenderer::new);
         event.registerEntityRenderer(ModEntities.FREEZE_EFFECT.get(), FreezeRenderer::new);

@@ -284,6 +284,7 @@ final class SpellCast {
                     && e.distanceToSqr(origin) <= 64 * 64), 400);
             case ENCHANCE_VEGETATION -> {
                 var center = BlockPos.containing(aim(16));
+                SpellCircle.ENCHANCE_VEGETATION.spawn(this, center.getBottomCenter().add(0, 1, 0));
                 for (var pos : BlockPos.betweenClosed(center.offset(-4, -2, -4), center.offset(4, 2, 4)))
                     if (level.isLoaded(pos) && player.mayUseItemAt(pos, Direction.UP, player.getItemInHand(hand))
                             && BoneMealItem.growCrop(Items.BONE_MEAL.getDefaultInstance(), level, pos.immutable()))
@@ -291,6 +292,14 @@ final class SpellCast {
             }
             case LEVIATHAN_AURA -> {
                 int ticks = scaled(20, 10);
+                var aura = ElementalSpells.summon(level, ModEntities.LEVIATHAN_AURA.get(), player.getEyePosition(), ticks);
+                if (aura != null)
+                    SpellTimeline.run(player, ticks, age -> {
+                        var offset = circle(age * .25, 3);
+                        aura.setPos(player.getEyePosition().add(offset));
+                        aura.setYRot((float) Math.toDegrees(age * .25));
+                        return true;
+                    }, aura::discard);
                 buff(player, MobEffects.DAMAGE_RESISTANCE, ticks, 1);
                 repeat(ticks, 10, age -> {
                     for (var entity : near(player.position(), 6)) {
@@ -301,7 +310,12 @@ final class SpellCast {
                 });
             }
             case SACRED_HAMMER -> {
-                return channel(600, false, age -> {
+                if (SpellSequence.active(player))
+                    return false;
+                var hammer = ElementalSpells.summon(level, ModEntities.MJOLNIR.get(), player.getEyePosition(), 600);
+                var sequence = channel(600, false, age -> {
+                    if (hammer != null)
+                        hammer.setPos(player.getEyePosition().add(circle(age * .1, 1)));
                     if (age % 20 == 0) {
                         if (player.isUsingItem())
                             lightning(aim(64));
@@ -311,6 +325,9 @@ final class SpellCast {
                     particles(ParticleTypes.ELECTRIC_SPARK, player.getEyePosition().add(circle(age * .1, 1)), .2, 3);
                     return true;
                 });
+                if (hammer != null)
+                    SpellTimeline.run(player, 600, age -> SpellSequence.active(player), hammer::discard);
+                return sequence;
             }
             case PROVOKE -> {
                 return channel(scaled(60, 20), false, age -> {
@@ -331,9 +348,15 @@ final class SpellCast {
         var eye = player.getEyePosition();
         var end = player.pick(Math.min(128, range), 1, false).getLocation();
         var delta = end.subtract(eye);
-        int steps = Math.max(1, (int) Math.ceil(delta.length()));
-        for (int i = 1; i <= steps; i++)
-            particles(particle, eye.add(delta.scale((double) i / steps)), .1, 1);
+        if (spell == LIGHT_BEAM)
+            SpellEffect.LIGHT_BEAM_EFFECT.spawn(this, eye, delta);
+        else if (spell == FROSTBITE)
+            SpellEffect.FROSTBITE.spawn(this, eye, delta);
+        else {
+            int steps = Math.max(1, (int) Math.ceil(delta.length()));
+            for (int i = 1; i <= steps; i++)
+                particles(particle, eye.add(delta.scale((double) i / steps)), .1, 1);
+        }
         for (var entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(width), this::enemy)) {
             var point = entity.getBoundingBox().getCenter();
             double fraction = Math.clamp(point.subtract(eye).dot(delta) / Math.max(.01, delta.lengthSqr()), 0, 1);
@@ -347,25 +370,22 @@ final class SpellCast {
         double water = BasicSpells.bonus(player, spell.definition, "water_magic");
         double range = slash ? 16 : 4 + power + water * 1.5;
         int amount = slash ? (int) (.2 + .4 * power + .2 + .4 * water) : (int) (1 + .2 * power + .2 * water);
-        var red = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(.7F, .1F, .08F), 1);
         int delay = slash ? 3 : 4;
-        var start = player.getEyePosition();
-        line(red, start, start.add(look.scale(slash ? 3 : 20)));
+        var start = player.position().add(0, slash ? 1.25 : 1.5, 0);
+        // A count of zero sends the exact direction to the client particle provider.
+        var effect = slash ? CastingParticles.BLOOD_SLASH : CastingParticles.BLOOD_SURGE;
+        level.sendParticles(effect.get(), start.x, start.y, start.z, 0, look.x, look.y, look.z, 1);
         SpellTimeline.run(player, delay, age -> {
             var eye = player.getEyePosition();
             var view = player.getLookAngle();
-            if (age < delay) {
-                if (!slash)
-                    particles(red, eye.add(view.scale(age)), .25, 8);
+            if (age < delay)
                 return true;
-            }
             var hit = player.pick(Math.min(range + 4, 128), 1, false);
             double distance = hit.getType() == HitResult.Type.MISS ? Math.min(range, 128)
                 : eye.distanceTo(hit.getLocation());
             var struck = new java.util.HashSet<LivingEntity>();
             for (double i = 1; i < distance; i += slash ? 2 : 1) {
                 var center = eye.add(view.scale(i + .01));
-                particles(red, center, .15, 3);
                 for (var target : near(center, slash ? 3 : 2))
                     if (struck.add(target))
                         damage(target, amount);
@@ -394,6 +414,7 @@ final class SpellCast {
                 }
             }
             case BLAST_FORCE -> {
+                SpellEffect.BLAST_FORCE_EFFECT.spawn(this, player.getEyePosition(), look.scale(32));
                 double amount = 15 + 2 * (power + BasicSpells.bonus(player, spell.definition, "void_magic"));
                 var struck = new java.util.HashSet<LivingEntity>();
                 for (double range = 3; range < 32; range += .5) {
@@ -413,7 +434,9 @@ final class SpellCast {
                 return channel(scaled(light ? 100 : 60, 20), true, age -> {
                     beam(light ? 32 + 16 * power : 10, light ? .6 : 1.6,
                         light ? ParticleTypes.END_ROD : dragon ? ParticleTypes.DRAGON_BREATH : ParticleTypes.FLAME, e -> {
-                            if (!light)
+                            if (light)
+                                SpellEffect.LIGHT_EFFECT.spawn(this, e.getEyePosition());
+                            else
                                 e.igniteForSeconds(3);
                             if (light || dragon)
                                 damage(e, 2 + power);
@@ -436,8 +459,11 @@ final class SpellCast {
             }
             case BURST_OF_LIGHT -> repeat(16, 1, age -> {
                 double radius = age + 1;
-                for (int i = 0; i < 20; i++)
-                    particles(ParticleTypes.END_ROD, origin.add(circle(i * Math.TAU / 20, radius)), .1, 1);
+                if (age == 0) {
+                    lightBurst(10, 16, 1);
+                    lightBurst(24, 6, 1.4);
+                    lightBurst(16, 8, .8);
+                }
                 for (var e : near(origin, radius))
                     if (e.distanceToSqr(origin) > (radius - 1) * (radius - 1)) {
                         if (e.getType().is(EntityTypeTags.UNDEAD))
@@ -488,10 +514,22 @@ final class SpellCast {
         return true;
     }
 
+    private void lightBurst(int count, double range, double height) {
+        var start = origin.add(0, height, 0);
+        for (int i = 0; i < count; i++) {
+            var end = start.add(circle(i * Math.TAU / count, range));
+            var hit = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            SpellEffect.LIGHT_BEAM_EFFECT.spawn(this, start, hit.getLocation().subtract(start));
+        }
+    }
+
     void chain(LivingEntity first) {
         var visited = new java.util.HashSet<LivingEntity>();
+        LivingEntity source = player;
         LivingEntity current = first;
         for (int i = 0; i < 4 && current != null; i++) {
+            Thundering.arc(source, current.getEyePosition());
+            source = current;
             visited.add(current);
             damage(current, 4 - i + (i < 2 ? 2 : 1) * power);
             particles(CastingParticles.THUNDER_IMPACT.get(), current.getEyePosition(), 0, 1);

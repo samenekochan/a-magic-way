@@ -1,7 +1,5 @@
 package com.github.samenekochan.amagicway.client;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,15 +8,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import team.unnamed.mocha.MochaEngine;
-import team.unnamed.mocha.parser.ast.Expression;
 import team.unnamed.mocha.runtime.value.MutableObjectBinding;
 import team.unnamed.mocha.runtime.value.NumberValue;
 import team.unnamed.mocha.runtime.value.Function;
 
 // #anchor Animation : Read Original Bedrock Channels
 /** Reads source data without baking or replacing its animation expressions. */
-public final class BedrockItemAnimation {
+public final class BedrockItemAnimation extends BedrockChannels {
     public static final String PULL = "animation.item_hand.center_pull";
     public static final String RISE = "animation.item_hand.rising";
     public static final String WIELD = "animation.item_hand.first_person";
@@ -27,20 +23,9 @@ public final class BedrockItemAnimation {
     public static final String RELEASE = "animation.item_hand.casting_done";
     public static final String STAFF_SIZE = "animation.item_hand.staff_size";
 
-    private record Frame(double time, List<Expression>[] before, List<Expression>[] after) {
-    }
-
-    private record Channel(List<Frame> frames) {
-    }
-
-    private record Clip(double duration, Channel position, Channel rotation, Channel scale) {
-    }
-
     public record Sample(Vector3f position, Vector3f rotation, Vector3f scale) {
     }
 
-    private final MochaEngine<?> engine = MochaEngine.createStandard();
-    private final MutableObjectBinding query = new MutableObjectBinding();
     private final Map<String, Clip> clips = new HashMap<>();
     private final Vector3f bonePivot;
     private final Vector3f boneRotation;
@@ -97,8 +82,6 @@ public final class BedrockItemAnimation {
     }
 
     public BedrockItemAnimation(JsonObject animations, JsonObject geometry) {
-        engine.scope().set("query", query);
-        engine.scope().set("q", query);
         var variables = new MutableObjectBinding();
         variables.set("is_first_person", NumberValue.of(1));
         engine.scope().set("variable", variables);
@@ -202,75 +185,6 @@ public final class BedrockItemAnimation {
         if (clip == null)
             throw new IllegalArgumentException("Unknown source animation: " + name);
         return clip;
-    }
-
-    private Channel channel(JsonElement json, double fallback) {
-        List<Frame> frames = new ArrayList<>();
-        if (json == null || !json.isJsonObject()) {
-            var values = expressions(json, fallback);
-            return new Channel(List.of(new Frame(0, values, values)));
-        }
-        for (var entry : json.getAsJsonObject().entrySet()) {
-            double time = Double.parseDouble(entry.getKey());
-            if (!Double.isFinite(time) || time < 0)
-                throw new IllegalArgumentException("Invalid keyframe time");
-            JsonElement value = entry.getValue();
-            if (value.isJsonObject()) {
-                var frame = value.getAsJsonObject();
-                if (frame.has("lerp_mode") && !frame.get("lerp_mode").getAsString().equals("linear"))
-                    throw new IllegalArgumentException("Unsupported source interpolation: " + frame);
-                var before = expressions(frame.has("pre") ? frame.get("pre") : frame.get("post"), fallback);
-                var after = expressions(frame.has("post") ? frame.get("post") : frame.get("pre"), fallback);
-                frames.add(new Frame(time, before, after));
-            } else {
-                var values = expressions(value, fallback);
-                frames.add(new Frame(time, values, values));
-            }
-        }
-        if (frames.isEmpty())
-            throw new IllegalArgumentException("Empty animation channel");
-        frames.sort(Comparator.comparingDouble(frame -> Objects.requireNonNull(frame).time()));
-        return new Channel(List.copyOf(frames));
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<Expression>[] expressions(JsonElement value, double fallback) {
-        var result = (List<Expression>[]) new List<?>[3];
-        if (value != null && value.isJsonArray() && value.getAsJsonArray().size() != 3)
-            throw new IllegalArgumentException("Expected a three-axis channel");
-        for (int axis = 0; axis < 3; axis++) {
-            String source = value == null ? Double.toString(fallback)
-                : value.isJsonArray() ? value.getAsJsonArray().get(axis).getAsString() : value.getAsString();
-            try {
-                result[axis] = engine.parse(Objects.requireNonNull(source));
-            } catch (Exception exception) {
-                throw new IllegalArgumentException("Invalid Molang: " + source, exception);
-            }
-        }
-        return result;
-    }
-
-    private Vector3f evaluate(Channel channel, double time) {
-        Frame previous = channel.frames().getFirst();
-        if (time < previous.time())
-            return evaluate(previous.before());
-        for (int i = 1; i < channel.frames().size(); i++) {
-            Frame next = channel.frames().get(i);
-            if (time < next.time()) {
-                float alpha = (float) ((time - previous.time()) / (next.time() - previous.time()));
-                return evaluate(previous.after()).lerp(evaluate(next.before()), alpha);
-            }
-            previous = next;
-        }
-        return evaluate(previous.after());
-    }
-
-    private Vector3f evaluate(List<Expression>[] values) {
-        Vector3f result = new Vector3f(engine.eval(Objects.requireNonNull(values[0])),
-            engine.eval(Objects.requireNonNull(values[1])), engine.eval(Objects.requireNonNull(values[2])));
-        if (!result.isFinite())
-            throw new IllegalArgumentException("Non-finite source expression");
-        return result;
     }
 
     private static Vector3f vector(JsonElement element, float fallback) {

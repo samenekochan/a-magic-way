@@ -108,7 +108,7 @@ public final class FirstPersonCasting {
         boolean activeHand = event.getHand() == hand && held == weapon;
         var pose = SpellPose.read(player.getData(ModAttachments.SPELL_POSE), event.getHand());
         if (pose != SpellPose.NONE && !SelectionInput.down(player)) {
-            clip = pose == SpellPose.PULL ? BedrockItemAnimation.PULL : BedrockItemAnimation.RISE;
+            clip = pose == SpellPose.RISE ? BedrockItemAnimation.RISE : BedrockItemAnimation.PULL;
         } else if (activeHand && holdStart >= 0) {
             clip = BedrockItemAnimation.HOLD;
             seconds = (player.tickCount - holdStart + event.getPartialTick()) / 20.0;

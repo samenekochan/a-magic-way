@@ -90,6 +90,34 @@ public final class ModEntities {
         timed("ice_spike", .01F, .01F, 60);
     public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> LIGHT_SOURCE =
         timed("magic_light_source", .01F, .01F, 1200);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> AEGIS_AURA =
+        timed("aegis_aura", .1F, .1F, 400);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> HEALING_TOTEM =
+        timed("healing_totem", .1F, .1F, 200);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> TENTACLE =
+        timed("tentacle", .1F, .1F, 120);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> ICE_CHUNK =
+        timed("ice_chunk", .1F, .1F, 20);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> FIRE_OBELISK =
+        timed("fire_obelisk", .1F, .1F, 200);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> BUBBLE_TRAP =
+        timed("bubble_trap", .1F, .1F, 200);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> SMALL_BUBBLE =
+        timed("small_bubble", .1F, .1F, 270);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> MUTATION_VINES =
+        timed("mutation_vines", .1F, .1F, 100);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> LEVIATHAN_AURA =
+        timed("leviathan_aura", .1F, .1F, 40);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> ANCOR =
+        timed("ancor", .1F, .1F, 60);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> CHARGED_ANCOR =
+        timed("charged_ancor", .1F, .1F, 60);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> ATOMIC_HOLE =
+        timed("atomic_hole", .1F, .1F, 200);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> MJOLNIR =
+        timed("mjolnir", .1F, .1F, 600);
+    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> FIREFLIES_SOUL =
+        timed("fireflies_soul", .1F, .1F, 100);
     public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> TORNADO =
         timed("tornado", .1F, .6F, 70);
     public static final DeferredHolder<EntityType<?>, EntityType<SpellProjectile>> MAGIC_ORB =

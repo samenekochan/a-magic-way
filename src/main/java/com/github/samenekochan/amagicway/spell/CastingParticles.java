@@ -37,8 +37,20 @@ public final class CastingParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WIND_MAGIC_EFFECT =
         TYPES.register("wind_magic_effect", () -> new SimpleParticleType(false));
 
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_SLASH =
+        TYPES.register("blood_slash", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BURNING_SLASH =
+        TYPES.register("burning_slash", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_SURGE =
+        TYPES.register("blood_surge", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_TRAIL =
+        TYPES.register("blood_trail", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHTNING_SHAKE =
         TYPES.register("lightning_shake", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> METEOR_WAVE =
+        TYPES.register("meteor_wave", () -> new SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> METEOR_END =
+        TYPES.register("meteor_end", () -> new SimpleParticleType(true));
 
     public record Color(float red, float green, float blue, float alpha) {
         public static final Color WHITE = new Color(1, 1, 1, 0.3F);
@@ -92,6 +104,14 @@ public final class CastingParticles {
         "wind", new Color(0.45F, 1, 0.52F, 0.3F),
         "light", new Color(1, 0.85F, 0.53F, 0.3F),
         "ice", new Color(0.7F, 0.92F, 1, 0.3F));
+
+    public static final Map<SpellCircle, DeferredHolder<ParticleType<?>, SimpleParticleType>> CIRCLES =
+        java.util.Arrays.stream(SpellCircle.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(
+            circle -> circle, circle -> TYPES.register(circle.id(), () -> new SimpleParticleType(false))));
+
+    public static final Map<SpellEffect, DeferredHolder<ParticleType<?>, SimpleParticleType>> EFFECTS =
+        java.util.Arrays.stream(SpellEffect.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(
+            effect -> effect, effect -> TYPES.register(effect.id(), () -> new SimpleParticleType(false))));
 
     private CastingParticles() {
     }

@@ -3,6 +3,7 @@ package com.github.samenekochan.amagicway.client;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.config.HudConfig;
 import com.github.samenekochan.amagicway.registry.ModAttachments;
+import com.github.samenekochan.amagicway.spell.SpellPose;
 import com.github.samenekochan.amagicway.item.CastingWeaponUse;
 import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
@@ -31,6 +32,10 @@ public final class CastingAnimations {
     private static final ResourceLocation HOLD = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "holding_cast");
 
     private static final ResourceLocation RELEASE = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "casting_done");
+
+    private static final ResourceLocation PULL = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "center_pull");
+    private static final ResourceLocation RISE = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "rising");
+    private static final ResourceLocation ROTATE = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "rotation_left");
 
     private static final class Release {
         int sequence = -1;
@@ -70,18 +75,28 @@ public final class CastingAnimations {
                         || !CastingWeaponUse.canUse(player.getItemInHand(release.hand)))
                     release.endTick = 0;
                 boolean releasing = player.tickCount < release.endTick;
-                if (holding == 0 && !charging && !releasing) {
+                int value = player.getData(ModAttachments.SPELL_POSE);
+                var hand = value < 0 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+                var pose = SpellPose.read(value, hand);
+                if (pose == SpellPose.NONE && holding == 0 && !charging && !releasing) {
                     // STOP preserves PAL's cached animation. Request a restart on the next use.
                     animation.forceAnimationReset();
                     return PlayState.STOP;
                 }
-                Animation current = PlayerAnimResources.getAnimation(releasing ? RELEASE : holding == 0 ? CAST : HOLD);
+                Animation current = PlayerAnimResources.getAnimation(switch (pose) {
+                    case PULL -> PULL;
+                    case RISE -> RISE;
+                    case ROTATE_LEFT -> ROTATE;
+                    case NONE -> releasing ? RELEASE : holding == 0 ? CAST : HOLD;
+                });
                 if (current == null) {
                     animation.forceAnimationReset();
                     return PlayState.STOP;
                 }
-                mirror.enabled = (player.getMainArm() == HumanoidArm.LEFT) != (holding == 0
-                    ? (releasing ? release.hand : player.getUsedItemHand()) == InteractionHand.OFF_HAND : holding == 2);
+                if (pose == SpellPose.NONE)
+                    hand = holding != 0 ? (holding == 2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND)
+                        : (releasing ? release.hand : player.getUsedItemHand());
+                mirror.enabled = (player.getMainArm() == HumanoidArm.LEFT) != (hand == InteractionHand.OFF_HAND);
                 if (cached[0] != current) {
                     cached[0] = current;
                     sequence[0] = RawAnimation.begin().then(current, Animation.LoopType.HOLD_ON_LAST_FRAME);

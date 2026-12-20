@@ -2,6 +2,7 @@ package com.github.samenekochan.amagicway.spell;
 
 import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
 import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.registry.ModEntities;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.particles.ParticleTypes;
@@ -103,14 +104,23 @@ final class CombatEffects {
             }, () -> LINKS.remove(player, target));
         } else if (c.spell == AEGIS) {
             SHIELDS.put(player, c);
+            var shield = ElementalSpells.summon(c.level, ModEntities.AEGIS_AURA.get(), player.getEyePosition(), 400);
             SpellTimeline.run(player, 400, age -> {
-                c.particles(ParticleTypes.ENCHANTED_HIT, player.getEyePosition().add(SpellCast.circle(age * .2, 1.4)), .3, 4);
+                if (shield != null)
+                    shield.setPos(player.getEyePosition());
                 return SHIELDS.get(player) == c;
-            }, () -> SHIELDS.remove(player, c));
+            }, () -> {
+                SHIELDS.remove(player, c);
+                if (shield != null)
+                    shield.discard();
+            });
         } else if (c.spell == BURNING_SLASH) {
             if (!c.channel(4, false, age -> true))
                 return false;
-            c.particles(ParticleTypes.FLAME, c.origin.add(0, 1.25, 0), 2, 36);
+            var start = player.position().add(0, 1.25, 0);
+            var forward = Vec3.directionFromRotation(0, player.getYRot());
+            c.level.sendParticles(CastingParticles.BURNING_SLASH.get(), start.x, start.y, start.z, 0,
+                forward.x, 0, forward.z, 1);
             for (var e : c.near(c.origin, 6)) {
                 SpellCast.attract(e, c.origin.add(0, -1, 0), 0, -1.25);
                 if (!e.isOnFire())
@@ -162,14 +172,14 @@ final class CombatEffects {
         var c = attack.cast;
         switch (c.spell) {
             case ELECTROCUTE -> {
-                c.line(ParticleTypes.ELECTRIC_SPARK, player.getEyePosition(), target.getEyePosition());
+                Thundering.arc(player, target.getEyePosition());
                 c.damage(target, 2 + c.power);
                 SpellTimeline.run(player, 5, age -> {
                     if (age < 5)
                         return true;
                     if (target.level() == c.level)
                         c.near(target.position(), 7).stream().filter(e -> e != target).findFirst().ifPresent(e -> {
-                            c.line(ParticleTypes.ELECTRIC_SPARK, target.getEyePosition(), e.getEyePosition());
+                            Thundering.arc(target, e.getEyePosition());
                             c.damage(e, 1 + .5 * c.power);
                         });
                     return false;

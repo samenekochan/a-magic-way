@@ -3,6 +3,7 @@ package com.github.samenekochan.amagicway.spell;
 import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
 import static com.github.samenekochan.amagicway.spell.SpellCast.*;
 import com.github.samenekochan.amagicway.registry.ModEntities;
+import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -67,12 +68,17 @@ final class RangedSpells {
                 var center = c.aim(48);
                 int interval = c.scaled(10, -1);
                 float rotation = (float) Math.toRadians(180 - p.getYRot());
-                return c.channel(10 + c.scaled(180, 20), false, age -> {
+                int duration = 10 + c.scaled(180, 20);
+                return c.channel(duration, false, age -> {
                     if (age == 0)
                         for (int i = 0; i < 60; i++)
                             c.particles(ParticleTypes.FLAME, center.add(circle(i * Math.TAU / 60, 15)).add(0, 1.1, 0), 0, 1);
-                    if (age >= 10 && (age - 10) % interval == 0)
+                    if (age >= 10 && (age - 10) % interval == 0) {
                         meteorWave(c, center, rotation);
+                        c.particles(CastingParticles.METEOR_WAVE.get(), center, 0, 1);
+                    }
+                    if (age == duration - 1)
+                        c.particles(CastingParticles.METEOR_END.get(), center, 0, 1);
                     return true;
                 });
             }
@@ -170,7 +176,29 @@ final class RangedSpells {
 
     private static void launch(SpellCast c, Vec3 start, Vec3 velocity, int lifetime) {
         var flight = new Flight(c, start, velocity, lifetime);
-        SpellTimeline.run(c.player, lifetime, flight::tick, () -> {});
+        var type = switch (c.spell) {
+            case CHARGED_ANCOR -> ModEntities.CHARGED_ANCOR.get();
+            case THROWING_ANCOR -> ModEntities.ANCOR.get();
+            case FIREFLIES_SOUL -> ModEntities.FIREFLIES_SOUL.get();
+            default -> null;
+        };
+        if (type == null) {
+            SpellTimeline.run(c.player, lifetime, flight::tick, () -> {});
+            return;
+        }
+        var model = ElementalSpells.summon(c.level, type, start, lifetime);
+        SpellTimeline.run(c.player, lifetime, age -> {
+            boolean active = flight.tick(age);
+            if (model != null) {
+                model.setPos(flight.pos);
+                model.setYRot((float) Math.toDegrees(Math.atan2(-flight.velocity.x, flight.velocity.z)));
+                model.setXRot((float) -Math.toDegrees(Math.atan2(flight.velocity.y, flight.velocity.horizontalDistance())));
+            }
+            return active;
+        }, () -> {
+            if (model != null)
+                model.discard();
+        });
     }
 
     // #anchor Projectiles : Sweep the full segment, clipping at the first solid block
@@ -253,7 +281,7 @@ final class RangedSpells {
                     buff(e, MobEffects.LEVITATION, duration, 0);
                     if (c.spell != LEVITATE) {
                         buff(e, MobEffects.MOVEMENT_SLOWDOWN, duration, 255);
-                        c.repeat(duration, 5, age -> c.particles(ParticleTypes.BUBBLE_POP, e.getEyePosition(), .5, 8));
+                        TimedSpellEntity.enclose(c.level, e, duration, c.spell == BUBBLE_RUSH);
                     }
                 }
             }
@@ -280,6 +308,7 @@ final class RangedSpells {
                             return true;
                         }, () -> {}));
                 } else {
+                    SpellEffect.MAGIC_SWIRL.spawn(c, point.add(0, 1, 0));
                     var green = new net.minecraft.core.particles.DustParticleOptions(
                         new org.joml.Vector3f(.49F, .91F, .4F), .65F);
                     for (var e : c.near(point, 4))
@@ -306,8 +335,11 @@ final class RangedSpells {
                         c.damage(e, c.spell == THROWING_ANCOR ? 5 : 2);
                 }
             }
-            case ICE_SHARD, ICE_BRANCH, ICE_BOUNCE -> c.freeze(point, c.spell == ICE_SHARD ? 5 : 4,
-                c.spell == ICE_SHARD ? 305 : c.scaled(60, 90));
+            case ICE_SHARD, ICE_BRANCH, ICE_BOUNCE -> {
+                if (c.spell == ICE_SHARD)
+                    SpellCircle.ICE_SHARD.spawn(c, c.floor(point));
+                c.freeze(point, c.spell == ICE_SHARD ? 5 : 4, c.spell == ICE_SHARD ? 305 : c.scaled(60, 90));
+            }
             case ICICLE_BOMB -> {
                 for (int i = 0; i < 12; i++) {
                     var ice = ModEntities.MAGIC_ICICLE.get().create(c.level);

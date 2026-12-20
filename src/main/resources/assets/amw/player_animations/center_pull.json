@@ -1,0 +1,47 @@
+{
+    "format_version": "1.8.0",
+    "animations": {
+        "center_pull": {
+            "animation_length": 0.125,
+            "loop": "hold_on_last_frame",
+            "bones": {
+                "left_arm": {
+                    "rotation": [
+                        -112.5,
+                        15,
+                        -70
+                    ],
+                    "position": [
+                        0,
+                        -1,
+                        -2
+                    ]
+                },
+                "right_arm": {
+                    "rotation": [
+                        -112.5,
+                        -15,
+                        70
+                    ],
+                    "position": [
+                        0,
+                        -1,
+                        -2
+                    ]
+                },
+                "right_item": {
+                    "rotation": [
+                        112.5,
+                        -22.5,
+                        7.5
+                    ],
+                    "position": [
+                        0,
+                        -7.5,
+                        -2
+                    ]
+                }
+            }
+        }
+    }
+}
