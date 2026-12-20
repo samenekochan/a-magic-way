@@ -28,6 +28,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -259,7 +260,12 @@ public class ModItems {
                     new CastingWeaponStats(castEfficiency, soulEfficiency, fastSwap))
                 .component(ModDataComponents.CASTING_BEHAVIOR.get(),
                     new CastingWeaponBehavior(cooldownTicks, movementMultiplier))
-                .component(ModDataComponents.ATTRIBUTE_POINTS.get(), points)));
+                .component(ModDataComponents.ATTRIBUTE_POINTS.get(), points)) {
+                @Override
+                public int getEnchantmentValue(ItemStack stack) {
+                    return 10;
+                }
+            });
     }
 
     private record BookDefinition(String id, Reinforcement upgrade, SpellBookStats stats, int points, Map<String, Double> attributes) {
