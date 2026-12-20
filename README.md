@@ -24,7 +24,8 @@ mod requires a standalone copy, use a compatible version (1.6.5 to below 1.7).
 ParticleStorm is licensed under LGPL-3.0. Its sources and license texts are
 included under `META-INF/licenses` in the release JAR.
 
-Run `./gradlew build` to create and verify `build/libs/amw-<version>.jar`.
+Run `./gradlew build` to create and verify `build/libs/amw-neoforge_<minecraft_version>-v<mod_version>.jar`.
+Use `./gradlew build -Pstable` to append `-stable` before `.jar` without changing the mod version.
 
 ### Optional recipe viewers
 
