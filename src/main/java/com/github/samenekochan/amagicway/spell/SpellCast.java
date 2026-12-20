@@ -1,6 +1,7 @@
 package com.github.samenekochan.amagicway.spell;
 
 import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
+import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.registry.ModEntities;
 import com.github.samenekochan.amagicway.soul.SoulService;
 import java.util.List;
@@ -12,11 +13,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -37,6 +42,16 @@ import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("null")
 final class SpellCast {
+    private static final TagKey<MobEffect> PURIFIABLE = TagKey.create(Registries.MOB_EFFECT,
+        ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "purifiable"));
+    private static final TagKey<MobEffect> UNPURIFIABLE = TagKey.create(Registries.MOB_EFFECT,
+        ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "unpurifiable"));
+
+    private static boolean canPurify(Holder<MobEffect> effect) {
+        return !effect.is(UNPURIFIABLE)
+            && (effect.is(PURIFIABLE) || effect.value().getCategory() == MobEffectCategory.HARMFUL);
+    }
+
     final AdvancedSpell spell;
     final ServerPlayer player;
     final ServerLevel level;
@@ -221,10 +236,11 @@ final class SpellCast {
     private boolean support() {
         switch (spell) {
             case PURIFY -> {
-                for (var effect : List.copyOf(player.getActiveEffects()))
-                    if (effect.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL)
-                        player.removeEffect(effect.getEffect());
-                particles(ParticleTypes.END_ROD, origin.add(0, 1, 0), .6, 24);
+                for (var active : List.copyOf(player.getActiveEffects())) {
+                    var effect = active.getEffect();
+                    if (canPurify(effect) && player.removeEffect(effect))
+                        SpellEffect.LIGHT_MAGIC_CAST_IMPACT.spawn(this, origin);
+                }
             }
             case BLESSING -> {
                 var options = List.of(MobEffects.ABSORPTION, MobEffects.CONDUIT_POWER, MobEffects.FIRE_RESISTANCE,

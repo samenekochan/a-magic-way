@@ -39,6 +39,30 @@ Your item's contents and remaining points determine which upgrades are available
 Developers can run `./gradlew runClient -PwithJei` or
 `./gradlew runClient -PwithEmi` to test either integration.
 
+### Purify compatibility
+
+Purify removes effects in the `HARMFUL` category, including modded effects.
+It also removes Bad Omen, which Minecraft classifies as neutral.
+Data packs can adjust this behavior with two mob effect tags.
+
+- `amw:purifiable` adds effects from any category.
+- `amw:unpurifiable` protects effects even if they are harmful or appear in both tags.
+
+For example, place this in `data/amw/tags/mob_effect/unpurifiable.json`
+to protect a boss curse when its mod is installed.
+
+```json
+{
+    "replace": false,
+    "values": [
+        { "id": "example:boss_curse", "required": false }
+    ]
+}
+```
+
+Use `data/amw/tags/mob_effect/purifiable.json` to add effects instead.
+Run `/reload` after editing the data pack.
+
 ### Optional ring slots
 
 With [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios)
