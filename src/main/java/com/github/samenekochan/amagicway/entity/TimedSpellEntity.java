@@ -1,6 +1,9 @@
 package com.github.samenekochan.amagicway.entity;
 
 import com.github.samenekochan.amagicway.registry.ModEntities;
+import com.github.samenekochan.amagicway.registry.ModAttachments;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 import com.github.samenekochan.amagicway.spell.ElementalSpells;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +24,7 @@ public class TimedSpellEntity extends Entity {
     private int lifetime;
     private java.util.UUID subject;
     private float damage;
+    private boolean frostbite;
 
     public void follow(LivingEntity entity) {
         subject = entity.getUUID();
@@ -41,6 +45,25 @@ public class TimedSpellEntity extends Entity {
         level.addFreshEntity(bubble);
     }
 
+    public static void frostbite(LivingEntity target, int duration, int strength) {
+        if (!(target.level() instanceof ServerLevel level))
+            return;
+        var type = ModEntities.FREEZE_EFFECT.get();
+        if (!level.getEntities(type, target.getBoundingBox().inflate(2),
+                shell -> shell.isAlive() && target.getUUID().equals(shell.subject)).isEmpty())
+            return;
+        var shell = new TimedSpellEntity(type, level, duration);
+        shell.setPos(target.position());
+        shell.freeze(target, strength);
+        shell.frostbite = true;
+        if (!level.addFreshEntity(shell))
+            return;
+        if (target instanceof ServerPlayer player)
+            player.setData(ModAttachments.FROZEN_BY, shell.getId());
+        else
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, duration, 255, false, false));
+    }
+
     public void freeze(LivingEntity target, float damage) {
         follow(target);
         this.damage = damage;
@@ -57,6 +80,8 @@ public class TimedSpellEntity extends Entity {
             else
                 setPos(target.getBoundingBox().getCenter());
         } else if (getType() == ModEntities.FREEZE_EFFECT.get()) {
+            if (frostbite && target instanceof ServerPlayer player && player.getData(ModAttachments.FROZEN_BY) != getId())
+                player.setData(ModAttachments.FROZEN_BY, getId());
             if (target.onGround()) {
                 target.setDeltaMovement(0, 0, 0);
                 target.moveTo(getX(), getY(), getZ(), getYRot(), getXRot());
@@ -67,6 +92,15 @@ public class TimedSpellEntity extends Entity {
             if (level.getGameTime() % 40 != 0)
                 target.hurt(level.damageSources().magic(), damage);
         }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (frostbite && subject != null && level() instanceof ServerLevel server
+                && server.getEntity(subject) instanceof ServerPlayer player
+                && player.getData(ModAttachments.FROZEN_BY) == getId())
+            player.setData(ModAttachments.FROZEN_BY, 0);
+        super.remove(reason);
     }
 
     public TimedSpellEntity(EntityType<? extends TimedSpellEntity> type, Level level, int lifetime) {
@@ -117,6 +151,8 @@ public class TimedSpellEntity extends Entity {
         if (subject != null)
             tag.putUUID("Subject", subject);
         tag.putFloat("Damage", damage);
+        if (frostbite)
+            tag.putBoolean("Frostbite", true);
     }
 
     @Override
@@ -124,6 +160,7 @@ public class TimedSpellEntity extends Entity {
         if (tag.hasUUID("Subject"))
             subject = tag.getUUID("Subject");
         damage = tag.getFloat("Damage");
+        frostbite = tag.getBoolean("Frostbite");
         if (tag.getInt("Lifetime") > 0)
             lifetime = tag.getInt("Lifetime");
         if (tag.contains("Start"))

@@ -141,10 +141,8 @@ public final class CastingService {
             locked(player);
             return;
         }
-        if (SpellTimeline.remaining(player, spell) > 0) {
-            SpellTimeline.displayCooldown(player, spell);
+        if (SpellTimeline.displayCooldown(player, spell.id()))
             return;
-        }
         double total = 0;
         int elements = 0;
         for (String attribute : spell.attributes()) {
@@ -260,6 +258,18 @@ public final class CastingService {
                 session.parameters().chargeTicks(), session.parameters().soulCost()));
     }
 
+    // Spell timers follow the selected slot even when the wand is idle.
+    private static boolean showSelectedCooldown(ServerPlayer player) {
+        ItemStack book = book(player);
+        var stats = book.get(ModDataComponents.SPELL_BOOK);
+        if (stats == null)
+            return false;
+        var contents = book.getOrDefault(ModDataComponents.SPELL_BOOK_CONTENTS, SpellBookContents.EMPTY);
+        int slot = contents.selectedSlot();
+        return slot >= 0 && slot < stats.maxSpells() && slot < contents.spells().size()
+            && SpellTimeline.displayCooldown(player, contents.spells().get(slot));
+    }
+
     private static boolean showCooldown(ServerPlayer player) {
         Cooldown cooldown = COOLDOWNS.get(player.getUUID());
         if (cooldown == null)
@@ -270,8 +280,10 @@ public final class CastingService {
             CastingHudSync.clear(player);
             return false;
         }
-        CastingHudSync.publish(player, CastingHudState.fromTicks(
-            Thundering.active(player) ? Phase.SPELL_DURATION : Phase.COOLDOWN, ticks, cooldown.durationTicks(), 0));
+        boolean thunder = Thundering.active(player);
+        if (thunder || !showSelectedCooldown(player))
+            CastingHudSync.publish(player, CastingHudState.fromTicks(
+                thunder ? Phase.SPELL_DURATION : Phase.COOLDOWN, ticks, cooldown.durationTicks(), 0));
         return true;
     }
 
@@ -291,8 +303,17 @@ public final class CastingService {
         castable(player, false);
         PENDING_USES.remove(player.getUUID());
         interrupt(player);
-        if (!showCooldown(player))
+        if (!showCooldown(player) && !showSelectedCooldown(player))
             CastingHudSync.clear(player);
+    }
+
+    // Ground and mid-air jumps share the vanilla jump event.
+    @SubscribeEvent
+    public static void jump(net.neoforged.neoforge.event.entity.living.LivingEvent.LivingJumpEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && player.getData(ModAttachments.MOVEMENT_SPELL) == MovementSpellInput.JUMP)
+            player.serverLevel().sendParticles(CastingParticles.WIND_MAGIC_EFFECT.get(),
+                player.getX(), player.getY() + .1, player.getZ(), 1, 0, 0, 0, 0);
     }
 
     // #anchor Casting : Server Lifecycle
@@ -349,7 +370,7 @@ public final class CastingService {
             }
             display(player, session);
             CastingSounds.charging(player, elapsed(player, session.startTick()));
-        } else if (!player.isUsingItem()) {
+        } else if (pending == null && !showSelectedCooldown(player)) {
             CastingHudSync.clear(player);
         }
     }

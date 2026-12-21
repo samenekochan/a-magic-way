@@ -96,11 +96,47 @@ public final class ElementalSpells {
             push(target, shot.getDeltaMovement().normalize().scale(.4));
     }
 
+    // #anchor Spell : Levitate
+    static boolean levitate(SpellCast cast) {
+        var orb = ModEntities.MAGIC_ORB.get().create(cast.level);
+        if (orb == null)
+            return false;
+        orb.setOwner(cast.player);
+        orb.wind(cast.power);
+        orb.setPos(cast.player.getEyePosition().add(cast.look.scale(2))
+            .subtract(0, Math.max(0, cast.player.getXRot() / 90.0), 0));
+        orb.setDeltaMovement(cast.look.scale(.4));
+        return cast.level.addFreshEntity(orb);
+    }
+
+    private static void lift(ServerPlayer player, Vec3 pos, double power) {
+        var level = player.serverLevel();
+        for (var target : targets(player, pos, 5, false)) {
+            double height = target.getY() + 1 + .5 * power;
+            SpellTimeline.run(player, 100, age -> {
+                if (!target.isAlive() || target.level() != level)
+                    return false;
+                if (target.getY() < height) {
+                    var velocity = target.getDeltaMovement();
+                    target.setDeltaMovement(velocity.x, Math.max(.4, velocity.y), velocity.z);
+                    target.hurtMarked = true;
+                    level.sendParticles(CastingParticles.EFFECTS.get(SpellEffect.LIGHT_MAGIC_CAST_IMPACT).get(),
+                        target.getX(), target.getY(), target.getZ(), 1, 0, 0, 0, 0);
+                    level.sendParticles(CastingParticles.WIND_MAGIC_EFFECT.get(),
+                        target.getX(), target.getY(), target.getZ(), 1, 0, 0, 0, 0);
+                }
+                return true;
+            }, () -> {});
+        }
+    }
+
     public static void impact(SpellProjectile projectile, Vec3 pos, double power, double radiusBonus) {
         if (!(projectile.getOwner() instanceof ServerPlayer player) || player.level() != projectile.level())
             return;
         var level = player.serverLevel();
-        if (projectile.waterOrb()) {
+        if (projectile.windOrb()) {
+            lift(player, pos, power);
+        } else if (projectile.waterOrb()) {
             level.sendParticles(CastingParticles.WATER_BOMB.get(), pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
             for (var target : targets(player, pos, 6, false)) {
                 target.hurt(level.damageSources().indirectMagic(projectile, player), (float) (1 + power));

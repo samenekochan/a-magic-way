@@ -45,6 +45,15 @@ public final class SpellProjectile extends ThrowableProjectile {
         setNoGravity(true);
     }
 
+    public void wind(double power) {
+        entityData.set(VARIANT, 3);
+        configure(power, 0, true);
+    }
+
+    public boolean windOrb() {
+        return entityData.get(VARIANT) == 3;
+    }
+
     public boolean thunderOrb() {
         return entityData.get(VARIANT) == 2;
     }
@@ -72,7 +81,7 @@ public final class SpellProjectile extends ThrowableProjectile {
             com.github.samenekochan.amagicway.spell.ThunderShots.pulse(this, (float) power);
         if (level().isClientSide && getType() == ModEntities.ORB_DUMMY.get())
             level().addParticle(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0, 0);
-        if (!level().isClientSide && !isRemoved() && tickCount >= 200) {
+        if (!level().isClientSide && !isRemoved() && tickCount >= (windOrb() ? 40 : 200)) {
             if (armed && isNoGravity())
                 ElementalSpells.impact(this, position(), power, radiusBonus);
             discard();

@@ -3,17 +3,22 @@ package com.github.samenekochan.amagicway.spell;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import com.github.samenekochan.amagicway.registry.ModAttachments;
+import com.github.samenekochan.amagicway.soul.SoulService;
 import com.github.samenekochan.amagicway.soul.CastingHudState;
 import com.github.samenekochan.amagicway.soul.CastingHudSync;
-import com.github.samenekochan.amagicway.registry.ModBlocks;
-import com.github.samenekochan.amagicway.registry.ModEntities;
+import com.github.samenekochan.amagicway.entity.LightOrb;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("null")
@@ -168,24 +173,154 @@ abstract class SpellSequence {
         ACTIVE.put(player.getUUID(), new Burst(player, hand, count, false, fire));
     }
 
+    // #anchor Spells : Spider Climb and Everlasting Jump
+    static boolean movement(SpellCast cast, int duration) {
+        var player = cast.player;
+        if (active(player))
+            return false;
+        var movement = new Movement(cast, duration);
+        ACTIVE.put(player.getUUID(), movement);
+        player.setData(ModAttachments.MOVEMENT_SPELL, movement.climb ? MovementSpellInput.CLIMB : MovementSpellInput.JUMP);
+        player.displayClientMessage(Component.translatable("message.amw.cancel_storm"), true);
+        return true;
+    }
+
+    static void movementInput(ServerPlayer player, byte keys) {
+        if (ACTIVE.get(player.getUUID()) instanceof Movement movement && movement.cast.player == player) {
+            if (!movement.climb && keys == MovementSpellInput.JUMP_DOWN && movement.keys == 0)
+                movement.jumpRequested = true;
+            movement.keys = keys;
+        }
+    }
+
+    private static final class Movement extends SpellSequence {
+        final SpellCast cast;
+        final int duration;
+        final boolean climb;
+        final int slot;
+        int elapsed;
+        byte keys;
+        boolean jumpRequested;
+
+        Movement(SpellCast cast, int duration) {
+            this.cast = cast;
+            this.duration = duration;
+            climb = cast.spell == AdvancedSpell.SPIDER_CLIMB;
+            slot = cast.player.getInventory().selected;
+        }
+
+        private boolean againstWall(ServerPlayer player) {
+            int forward = ((keys & MovementSpellInput.FORWARD) != 0 ? 1 : 0)
+                - ((keys & MovementSpellInput.BACK) != 0 ? 1 : 0);
+            int left = ((keys & MovementSpellInput.LEFT) != 0 ? 1 : 0)
+                - ((keys & MovementSpellInput.RIGHT) != 0 ? 1 : 0);
+            if (forward == 0 && left == 0)
+                return false;
+            var direction = new Vec3(left, 0, forward).normalize().yRot(-player.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+            var feet = player.position().add(0, .02, 0);
+            var hit = cast.level.clip(new ClipContext(feet, feet.add(direction.scale(.31)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            return hit.getType() == HitResult.Type.BLOCK && hit.getLocation().distanceToSqr(feet) < .31 * .31;
+        }
+
+        @Override
+        boolean advance(ServerPlayer player) {
+            if (!climb && player.getInventory().selected != slot) {
+                player.getInventory().selected = slot;
+                player.connection.send(new ClientboundSetCarriedItemPacket(slot));
+            }
+            if (climb && againstWall(player)) {
+                var velocity = player.getDeltaMovement();
+                player.setDeltaMovement(velocity.x, .15, velocity.z);
+                player.hurtMarked = true;
+                player.fallDistance = 0;
+                SpellCast.buff(player, net.minecraft.world.effect.MobEffects.SLOW_FALLING, 1, 1);
+            } else if (jumpRequested) {
+                jumpRequested = false;
+                if (!player.onGround()) {
+                    player.jumpFromGround();
+                    player.hurtMarked = true;
+                    player.fallDistance = 0;
+                }
+            }
+            progress(player, ++elapsed, duration);
+            return elapsed < duration;
+        }
+
+        @Override
+        void finish() {
+            cast.player.setData(ModAttachments.MOVEMENT_SPELL, 0);
+            if (!climb)
+                cast.spell.startCooldown(cast);
+        }
+    }
+
+    // #anchor Spells : Convert Soul
+    private static boolean canConvert(ServerPlayer player) {
+        // XpTotal can disagree with the spendable level and bar after enchanting or /xp.
+        return (player.experienceLevel > 0 || Math.round(player.experienceProgress * player.getXpNeededForNextLevel()) > 5)
+            && SoulService.current(player) < SoulService.capacity(player);
+    }
+
+    static boolean convertSoul(ServerPlayer player, InteractionHand hand, int duration) {
+        return heldBurst(player, hand, duration, () -> canConvert(player), () -> {
+            int level = player.experienceLevel;
+            float progress = player.experienceProgress;
+            player.giveExperiencePoints(-5);
+            if (player.experienceLevel == level && player.experienceProgress >= progress)
+                return false;
+            SoulService.add(player, 1);
+            return true;
+        });
+    }
+
+    static boolean heldBurst(ServerPlayer player, InteractionHand hand, int duration,
+            BooleanSupplier ready, BooleanSupplier pulse) {
+        if (active(player) || !ready.getAsBoolean())
+            return false;
+        int slot = player.getInventory().selected;
+        // Bedrock's burstCast waits one interval and includes the pulse at countdown zero.
+        int interval = 4;
+        int total = (duration / interval + 1) * interval;
+        player.setData(ModAttachments.HOLDING_CAST, hand == InteractionHand.MAIN_HAND ? 1 : 2);
+        player.displayClientMessage(Component.translatable("message.amw.cancel_storm"), true);
+        ACTIVE.put(player.getUUID(), new SpellSequence() {
+            int elapsed;
+
+            @Override
+            boolean advance(ServerPlayer caster) {
+                if (!ready.getAsBoolean())
+                    return false;
+                if (caster.getInventory().selected != slot) {
+                    caster.getInventory().selected = slot;
+                    caster.connection.send(new ClientboundSetCarriedItemPacket(slot));
+                }
+                if (++elapsed % interval == 0 && !pulse.getAsBoolean())
+                    return false;
+                progress(caster, elapsed, total);
+                return elapsed < total && ready.getAsBoolean();
+            }
+
+            @Override
+            void finish() {
+                player.setData(ModAttachments.HOLDING_CAST, 0);
+            }
+        });
+        return true;
+    }
+
     // #anchor Spells : Follow the caster without forcing a hotbar slot
     static boolean light(ServerPlayer player, InteractionHand hand) {
-        var light = ElementalSpells.summon(player.serverLevel(), ModEntities.LIGHT_SOURCE.get(),
-            player.getEyePosition(), 1200);
+        var light = LightOrb.summon(player, null);
         if (light == null)
             return false;
         ACTIVE.put(player.getUUID(), new SpellSequence() {
             boolean advance(ServerPlayer caster) {
                 if (!light.isAlive() || light.age() >= 1199)
                     return false;
-                var forward = Vec3.directionFromRotation(0, caster.getYRot());
-                var goal = caster.position().add(0, 2.2, 0).subtract(forward).add(forward.z * 1.5, 0, -forward.x * 1.5);
-                var delta = goal.subtract(light.position());
-                light.setDeltaMovement(delta.length() <= .2 ? Vec3.ZERO : delta.normalize().scale(Math.min(.5, delta.length())));
-                var pos = light.blockPosition();
-                var level = caster.serverLevel();
-                if (level.isLoaded(pos) && level.isEmptyBlock(pos))
-                    level.setBlockAndUpdate(pos, ModBlocks.LIGHT.get().defaultBlockState());
+                if (light.level() != caster.level())
+                    return false;
+                light.follow(caster);
                 progress(caster, (int) light.age(), 1199);
                 return true;
             }

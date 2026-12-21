@@ -2,8 +2,9 @@ package com.github.samenekochan.amagicway.spell;
 
 import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
 import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.entity.LightOrb;
+import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
 import com.github.samenekochan.amagicway.registry.ModEntities;
-import com.github.samenekochan.amagicway.soul.SoulService;
 import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.Consumer;
@@ -203,7 +204,8 @@ final class SpellCast {
                     SELF_REWIND, DIMENSIONAL_STASH -> TravelSpells.cast(this);
             case ELECTROCUTE, GRAVITY_PULL_ATTACK, BURNING_SLASH, CHAIN_DAMAGE, POISONUS_ATTACK, AEGIS,
                     ALTERNATE_DAMAGE, TARGETING_SHOOT -> CombatEffects.cast(this);
-            case LEVITATE, EXPLOSION, MAGIC_LASSO, MAGNETISM, BUBBLE_RUSH, THROWING_ANCOR, CHARGED_ANCOR,
+            case LEVITATE -> ElementalSpells.levitate(this);
+            case EXPLOSION, MAGIC_LASSO, MAGNETISM, BUBBLE_RUSH, THROWING_ANCOR, CHARGED_ANCOR,
                     ICE_BRANCH, ICE_SHARD, POSSESION, ATOMIC_DESTRUCTION, WIND_CHARGE, ICE_BOUNCE, ICICLE_BOMB,
                     FIREFLIES_SOUL, BUBBLE_TRAP, TOXIC_FLOOD, MULTIPLE_FIRE_BULLET, VOID_SWARM, ARROW_BURST,
                     WIND_PROJECTILE, CHAINING_TNT, EXPLODING_TNT, POLTERGEIST, GRAVITY_PULL_ARROW, EXPLOSIVE_ARROW,
@@ -213,7 +215,8 @@ final class SpellCast {
                     MUTATION_VINES, CUMULONIMBUS, TURN_UNDEAD, MAGIC_SHIELD, AREA_HEALS, HEALING_TOTEM, LAVA_LAND,
                     BURNING_WALL, WIND_BARRIER, SHEPHERD, LIGHT_JUDGEMENT, ENTANGLED, ATOMIC_HOLE, BURNING_HEALS,
                     WATER_PUDDING, TOXIC_STEP, BLOOD_POOL, TENTACLE_AREA, TENTACLE, FANG_BUFFER, ICE_GLACE,
-                    ILLUMINATE, SCORCH, SCORCHING_ASH -> AreaSpells.cast(this);
+                    SCORCH, SCORCHING_ASH -> AreaSpells.cast(this);
+            case ILLUMINATE -> LightOrb.summon(player, aim(32)) != null;
             case PURIFY, BLESSING, CONVERT_SOUL, BOOK_OF_HEALING, DEVINE_HEALING, BLOOD_DRAIN, SOUL_DETECTION,
                     ENCHANCE_VEGETATION, LEVIATHAN_AURA, SACRED_HAMMER, PROVOKE, TELEKENESIS -> support();
             case SONIC_BOOM, DRAGON_BREATH, FIRE_BREATH, AIR_VORTEX, BURST_OF_LIGHT, THUNDER_STREAK, EVOKER_FANG,
@@ -245,22 +248,15 @@ final class SpellCast {
             case BLESSING -> {
                 var options = List.of(MobEffects.ABSORPTION, MobEffects.CONDUIT_POWER, MobEffects.FIRE_RESISTANCE,
                     MobEffects.DIG_SPEED, MobEffects.JUMP, MobEffects.NIGHT_VISION, MobEffects.DAMAGE_RESISTANCE,
-                    MobEffects.MOVEMENT_SPEED, MobEffects.REGENERATION, MobEffects.DAMAGE_BOOST);
-                buff(player, options.get(player.getRandom().nextInt(options.size())), 1200, scaled(1, 1) - 1);
+                    MobEffects.MOVEMENT_SPEED, MobEffects.DAMAGE_BOOST, MobEffects.WATER_BREATHING);
+                buff(player, options.get(player.getRandom().nextInt(options.size())), 1200, scaled(1, 1));
+                SpellTimeline.run(player, 1200, age -> {
+                    SpellEffect.LIGHT_MAGIC_CAST_IMPACT.spawn(this, player.position());
+                    return true;
+                }, () -> {});
             }
             case CONVERT_SOUL -> {
-                if (player.totalExperience <= 5 || SoulService.current(player) >= SoulService.capacity(player))
-                    return false;
-                return channel(scaled(100, 10), false, age -> {
-                    if (player.totalExperience <= 5 || SoulService.current(player) >= SoulService.capacity(player))
-                        return false;
-                    if (age % 4 == 0) {
-                        player.giveExperiencePoints(-5);
-                        SoulService.add(player, 1);
-                        particles(ParticleTypes.SOUL, player.position(), .4, 2);
-                    }
-                    return true;
-                });
+                return SpellSequence.convertSoul(player, hand, scaled(100, 10));
             }
             case DEVINE_HEALING -> repeat(200, 5, age -> heal(origin, 12 + power, .2 + .2 * power, true));
             case BOOK_OF_HEALING -> {
@@ -366,8 +362,6 @@ final class SpellCast {
         var delta = end.subtract(eye);
         if (spell == LIGHT_BEAM)
             SpellEffect.LIGHT_BEAM_EFFECT.spawn(this, eye, delta);
-        else if (spell == FROSTBITE)
-            SpellEffect.FROSTBITE.spawn(this, eye, delta);
         else {
             int steps = Math.max(1, (int) Math.ceil(delta.length()));
             for (int i = 1; i <= steps; i++)
@@ -379,6 +373,27 @@ final class SpellCast {
             if (point.distanceTo(eye.add(delta.scale(fraction))) <= width + entity.getBbWidth() * .5)
                 action.accept(entity);
         }
+    }
+
+    // #anchor Spell : Frostbite
+    private boolean frostbite() {
+        var view = player.getLookAngle();
+        var eye = player.getEyePosition();
+        var first = eye.add(view.scale(.51));
+        var last = first.add(view.scale(5));
+        SpellEffect.FROSTBITE.spawn(this, eye.add(view.scale(.5)), view.scale(4));
+        SpellEffect.SPREADING_PARTICLE.spawn(this, player.position().add(0, 1.5, 0), view);
+        // One query for all eleven half-block samples. The source checks feet, not hitbox centers.
+        for (var target : level.getEntitiesOfClass(LivingEntity.class, new AABB(first, last).inflate(3), this::enemy)) {
+            if (target instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                continue;
+            double along = target.position().subtract(first).dot(view);
+            double nearest = Math.clamp(Math.round(along * 2), 0, 10) * .5;
+            if (target.distanceToSqr(first.add(view.scale(nearest))) > 9)
+                continue;
+            TimedSpellEntity.frostbite(target, scaled(90, 90), scaled(1.1, .25));
+        }
+        return true;
     }
 
     private void bloodAttack() {
@@ -504,17 +519,15 @@ final class SpellCast {
                     for (int i = 0; i < Math.max(1, 6 * r); i++)
                         fang(point.add(circle(i * Math.TAU / Math.max(1, 6 * r), r * 1.5)), r * 2);
             }
-            case FANG_AURA, FROSTBITE, WIND_WHIRL -> {
-                int duration = spell == FANG_AURA ? 720 : spell == FROSTBITE ? scaled(120, 80) : scaled(80, 40);
+            case FROSTBITE -> {
+                return SpellSequence.heldBurst(player, hand, scaled(120, 80), () -> true, this::frostbite);
+            }
+            case FANG_AURA, WIND_WHIRL -> {
+                int duration = spell == FANG_AURA ? 720 : scaled(80, 40);
                 return channel(duration, false, age -> {
                     if (spell == FANG_AURA && age % 36 == 0) {
                         for (int i = 0; i < 12; i++)
                             fang(player.position().add(circle(i * Math.TAU / 12, 3)), i);
-                    } else if (spell == FROSTBITE && age % 4 == 0) {
-                        beam(6, 2, ParticleTypes.SNOWFLAKE, e -> {
-                            buff(e, MobEffects.MOVEMENT_SLOWDOWN, scaled(90, 90), 3);
-                            damage(e, 1 + .25 * power);
-                        });
                     } else if (spell == WIND_WHIRL && age % 4 == 0) {
                         particles(ParticleTypes.GUST, player.position(), 1, 5);
                         for (var e : near(player.position(), 2)) {

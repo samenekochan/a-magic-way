@@ -52,13 +52,16 @@ public final class SpellEntityParticles {
             || client.gameRenderer.getMainCamera().getPosition().distanceToSqr(entity.position()) > 64 * 64)
             return;
         if (light || tornado) {
-            if (tornado || entity.tickCount % 5 == 1)
-                CastingParticleRenderer.spawn(level, light ? LIGHT : IMPACT,
-                    entity.position().add(0, light ? 0 : 1.5, 0), CastingParticles.Color.WHITE, level.getGameTime());
+            CastingParticleRenderer.spawn(level, light ? LIGHT : IMPACT,
+                entity.position().add(0, light ? 0 : 1.5, 0), CastingParticles.Color.WHITE, level.getGameTime());
             return;
         }
         if (orb) {
-            if (entity.isNoGravity() && !((com.github.samenekochan.amagicway.entity.SpellProjectile) entity).thunderOrb())
+            var projectile = (com.github.samenekochan.amagicway.entity.SpellProjectile) entity;
+            if (projectile.windOrb())
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.POOF,
+                    entity.getX(), entity.getY(), entity.getZ(), 0, 0, 0);
+            else if (entity.isNoGravity() && !projectile.thunderOrb())
                 CastingParticleRenderer.spawn(level, FIRE, entity.position(), CastingParticles.Color.WHITE, level.getGameTime());
             // Eight moving emission points per second, without a persistent emitter.
             if (entity.tickCount % 5 == 1 || entity.tickCount % 5 == 3)

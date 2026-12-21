@@ -167,7 +167,7 @@
     "spell.amw.warp.description": "Creates a teleportation rune on the ground. Entities stepping on it are instantly teleported to the caster's current location",
     "spell.amw.chaining_tnt.description": "Throws a TNT that upon explosion spawns four additional TNTs which also explode",
     "spell.amw.exploding_tnt.description": "Conjures and throws a primed TNT block in the direction the caster is facing",
-    "spell.amw.convert_soul.description": "Transforms the caster's experience orbs into collectible soul fragments",
+    "spell.amw.convert_soul.description": "Converts 5 experience points into 1 soul every 4 ticks. Sneak to stop.",
     "spell.amw.light_beam.description": "Projects a continuous beam of concentrated light energy in the targeted direction for 5 seconds",
     "spell.amw.poltergeist.description": "Takes temporary telekinetic control of a target entity allowing the caster to move it for 10 seconds",
     "spell.amw.thundering_arrow.description": "Fires a magical arrow that calls down a lightning strike upon hitting its target",

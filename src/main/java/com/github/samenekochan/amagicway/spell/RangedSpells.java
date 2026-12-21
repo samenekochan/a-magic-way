@@ -92,7 +92,6 @@ final class RangedSpells {
             case ICE_SHARD -> fan(c, start, c.look, 3, 1.8, 100);
             case MULTIPLE_FIRE_BULLET -> fan(c, start, c.look, Math.min(32, c.scaled(3, 1)), .1 + .1 * c.power, 100);
             case ATOMIC_DESTRUCTION -> launch(c, c.aim(72).add(0, 16, 0), new Vec3(0, -.045, 0), 300);
-            case LEVITATE -> launch(c, start, c.look.scale(.4), 40);
             case EXPLOSION -> launch(c, start, c.look.scale(.3 + .1 * c.power), 80);
             case MAGIC_LASSO -> launch(c, start, c.look.scale(.6), 40);
             case MAGNETISM -> launch(c, start, c.look.scale(.9), 30);
@@ -275,14 +274,12 @@ final class RangedSpells {
 
     private static void impact(SpellCast c, Vec3 point, LivingEntity direct) {
         switch (c.spell) {
-            case LEVITATE, BUBBLE_RUSH, BUBBLE_TRAP -> {
-                int duration = c.spell == LEVITATE ? 100 : c.spell == BUBBLE_RUSH ? 270 : c.scaled(200, 15);
-                for (var e : c.near(point, c.spell == LEVITATE ? 5 : 2)) {
+            case BUBBLE_RUSH, BUBBLE_TRAP -> {
+                int duration = c.spell == BUBBLE_RUSH ? 270 : c.scaled(200, 15);
+                for (var e : c.near(point, 2)) {
                     buff(e, MobEffects.LEVITATION, duration, 0);
-                    if (c.spell != LEVITATE) {
-                        buff(e, MobEffects.MOVEMENT_SLOWDOWN, duration, 255);
-                        TimedSpellEntity.enclose(c.level, e, duration, c.spell == BUBBLE_RUSH);
-                    }
+                    buff(e, MobEffects.MOVEMENT_SLOWDOWN, duration, 255);
+                    TimedSpellEntity.enclose(c.level, e, duration, c.spell == BUBBLE_RUSH);
                 }
             }
             case EXPLOSION, EXPLOSIVE_ARROW, ATOMIC_DESTRUCTION -> {

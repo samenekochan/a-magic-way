@@ -18,7 +18,8 @@ public final class ItemLifetime {
     @SubscribeEvent
     public static void onExpire(ItemExpireEvent event) {
         var entity = event.getEntity();
-        if (entity.getItem().is(DOES_NOT_DESPAWN))
+        // ItemEntity.makeFakeItem() uses an infinite pickup delay and expires on its first tick.
+        if (entity.pickupDelay != Short.MAX_VALUE && entity.getItem().is(DOES_NOT_DESPAWN))
             entity.setUnlimitedLifetime();
     }
 

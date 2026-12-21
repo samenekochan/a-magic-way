@@ -3,6 +3,8 @@ package com.github.samenekochan.amagicway.client;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.registry.ModAttachments;
 import com.github.samenekochan.amagicway.spell.SelectionInput;
+import com.github.samenekochan.amagicway.spell.MovementSpellInput;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -21,7 +23,36 @@ public final class SpellKeys {
     public static final KeyMapping SELECT = new KeyMapping("key.amw.select_spell", KeyConflictContext.IN_GAME,
         InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT, "key.categories.amw");
 
+    private static byte lastKeys;
+    private static boolean jumpHeld;
+
     private SpellKeys() {}
+
+    @SubscribeEvent
+    public static void movement(MovementInputUpdateEvent event) {
+        var client = Minecraft.getInstance();
+        var player = client.player;
+        if (player == null || event.getEntity() != player)
+            return;
+        int mode = player.getData(ModAttachments.MOVEMENT_SPELL);
+        var input = event.getInput();
+        byte keys = 0;
+        if (mode == MovementSpellInput.CLIMB) {
+            if (input.forwardImpulse > 0) keys |= MovementSpellInput.FORWARD;
+            if (input.forwardImpulse < 0) keys |= MovementSpellInput.BACK;
+            if (input.leftImpulse > 0) keys |= MovementSpellInput.LEFT;
+            if (input.leftImpulse < 0) keys |= MovementSpellInput.RIGHT;
+        }
+        boolean jumping = input.jumping && client.options.keyJump.isDown();
+        // Vanilla handles the first jump. Holding it into the air must not trigger a second one.
+        if (mode == MovementSpellInput.JUMP && jumping
+                && (lastKeys == MovementSpellInput.JUMP_DOWN || (!jumpHeld && !player.onGround())))
+            keys = MovementSpellInput.JUMP_DOWN;
+        jumpHeld = jumping;
+        if (mode != 0 && keys != lastKeys)
+            PacketDistributor.sendToServer(new MovementSpellInput(keys));
+        lastKeys = keys;
+    }
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {

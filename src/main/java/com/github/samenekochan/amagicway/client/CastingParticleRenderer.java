@@ -72,6 +72,12 @@ public final class CastingParticleRenderer {
                     case FIRE_LAND_CIRCLE -> new Variable[] { new Variable("variable.scale", 4) };
                     case WATER_FOUNTAIN -> vector("modifier", new Vec3(10, 2, 10));
                     case MAGIC_SWIRL -> vector("modifier", new Vec3(4, .4, 0));
+                    case SPREADING_PARTICLE -> java.util.stream.Stream.of(
+                            new Variable[] { new Variable("variable.spread_curve", 1) },
+                            vector("duration_speed_density", new Vec3(3, 2, 3)),
+                            vector("direction", ray), vector("offset_and_size", new Vec3(0, 0, .1)),
+                            vector("gap_and_frame", new Vec3(8, 0, 7)))
+                        .flatMap(java.util.Arrays::stream).toArray(Variable[]::new);
                     case ENTANGLED -> vector("range_and_density", ray);
                     case POTION_EFFECT -> vector("size_density_and_duration", ray);
                     case FROSTBITE, BLAST_FORCE_EFFECT, LIGHT_BEAM_EFFECT -> direction(ray);

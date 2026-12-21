@@ -172,7 +172,7 @@ public enum AdvancedSpell {
             return SpellTimeline.castStack(cast);
         if (!cast.execute())
             return false;
-        if (this != ELECTROCUTE && this != GRAVITY_PULL_ATTACK && this != CHAIN_DAMAGE)
+        if (this != ELECTROCUTE && this != GRAVITY_PULL_ATTACK && this != CHAIN_DAMAGE && this != EVERLASTING_JUMP)
             startCooldown(cast);
         return true;
     }

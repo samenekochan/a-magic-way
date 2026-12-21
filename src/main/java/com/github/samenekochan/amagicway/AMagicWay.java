@@ -45,6 +45,7 @@ public class AMagicWay {
         ModAttachments.ATTACHMENTS.register(bus);
         ModEntities.ENTITIES.register(bus);
         bus.addListener(com.github.samenekochan.amagicway.spell.SelectionInput::register);
+        bus.addListener(com.github.samenekochan.amagicway.spell.MovementSpellInput::register);
         bus.addListener(com.github.samenekochan.amagicway.spell.PrivateMarkers::register);
         bus.addListener(ModEntities::attributes);
         bus.addListener(ModEntities::placements);

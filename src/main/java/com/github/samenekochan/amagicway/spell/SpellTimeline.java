@@ -72,11 +72,12 @@ final class SpellTimeline {
         return timer == null ? 0 : (int) Math.max(0, timer.start + timer.duration - owner.level().getGameTime());
     }
 
-    static void displayCooldown(ServerPlayer owner, SpellDefinition spell) {
-        var timer = COOLDOWNS.get(new Key(owner.getUUID(), spell.id()));
-        if (timer != null)
-            CastingHudSync.publish(owner, CastingHudState.fromTicks(CastingHudState.Phase.SPELL_DURATION,
-                timer.duration - remaining(owner, spell), timer.duration, 0));
+    static boolean displayCooldown(ServerPlayer owner, ResourceLocation spell) {
+        var timer = COOLDOWNS.get(new Key(owner.getUUID(), spell));
+        if (timer == null || owner.level().getGameTime() >= timer.start + timer.duration)
+            return false;
+        CastingHudSync.publish(owner, new CastingHudState(CastingHudState.Phase.LOCKED, 0, 0));
+        return true;
     }
 
     static void run(ServerPlayer owner, int ticks, IntPredicate step, Runnable cleanup) {

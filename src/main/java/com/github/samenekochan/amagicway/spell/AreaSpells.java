@@ -2,7 +2,6 @@ package com.github.samenekochan.amagicway.spell;
 
 import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
 import static com.github.samenekochan.amagicway.spell.SpellCast.*;
-import com.github.samenekochan.amagicway.registry.ModBlocks;
 import com.github.samenekochan.amagicway.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -29,7 +28,6 @@ final class AreaSpells {
             case ENTANGLED, LIGHT_JUDGEMENT -> c.floor(c.aim(64));
             case SHEPHERD, ATOMIC_HOLE, BURNING_HEALS, WATER_PUDDING, TENTACLE, TENTACLE_AREA -> c.floor(c.aim(72));
             case ICE_GLACE -> c.aim(32 + 16 * c.power);
-            case ILLUMINATE -> c.aim(32).add(0, .5, 0);
             default -> c.floor(c.aim(32));
         };
         if (!c.level.isLoaded(BlockPos.containing(center)))
@@ -110,7 +108,7 @@ final class AreaSpells {
                 case ABSOLUTE_AREA -> c.scaled(15, 2);
                 case CUMULONIMBUS -> 600;
                 case DEVINE_JUDGEMENT -> 500;
-                case ILLUMINATE, TURN_UNDEAD -> 1200;
+                case TURN_UNDEAD -> 1200;
                 case MAGIC_SHIELD -> 400;
                 case HEALING_TOTEM -> c.scaled(200, 40);
                 case WATER_PUDDING -> c.scaled(300, 20);
@@ -143,8 +141,6 @@ final class AreaSpells {
                     c.level.addFreshEntity(wall);
                 }
             }
-            if (c.spell == ILLUMINATE)
-                ElementalSpells.summon(c.level, ModEntities.LIGHT_SOURCE.get(), center, duration);
             var visual = switch (c.spell) {
                 case TENTACLE, TENTACLE_AREA -> ModEntities.TENTACLE.get();
                 case HEALING_TOTEM -> ModEntities.HEALING_TOTEM.get();
@@ -276,11 +272,6 @@ final class AreaSpells {
                         for (var e : c.near(center, 6))
                             if (e instanceof net.minecraft.world.entity.monster.Monster)
                                 e.igniteForSeconds(2);
-                }
-                case ILLUMINATE -> {
-                    var pos = BlockPos.containing(center);
-                    if (c.level.isEmptyBlock(pos))
-                        c.level.setBlockAndUpdate(pos, ModBlocks.LIGHT.get().defaultBlockState());
                 }
                 case ATOMIC_HOLE -> {
                     c.particles(ParticleTypes.REVERSE_PORTAL, center, 2, 50);

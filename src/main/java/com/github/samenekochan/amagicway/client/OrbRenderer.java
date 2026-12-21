@@ -24,6 +24,8 @@ final class OrbRenderer extends EntityRenderer<SpellProjectile> {
         "textures/entity/fire_orb.png");
     private static final ResourceLocation THUNDER = ResourceLocation.fromNamespaceAndPath("amagicway",
         "textures/entity/magic/thunder_orb.png");
+    private static final ResourceLocation WIND = ResourceLocation.fromNamespaceAndPath("amagicway",
+        "textures/entity/magic/wind_orb.png");
     private static final ResourceLocation WATER = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID,
         "textures/entity/water_orb.png");
     private final ModelPart core;
@@ -43,6 +45,8 @@ final class OrbRenderer extends EntityRenderer<SpellProjectile> {
 
     @Override
     public ResourceLocation getTextureLocation(SpellProjectile orb) {
+        if (orb.windOrb())
+            return WIND;
         return orb.thunderOrb() ? THUNDER : orb.waterOrb() ? WATER : FIRE;
     }
 

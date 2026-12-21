@@ -196,19 +196,13 @@ final class TravelSpells {
                 for (int i = 0; i <= steps; i++)
                     platform(c, c.origin.lerp(end, (double) i / steps), c.scaled(880, 80));
             }
-            case SPIDER_CLIMB, AQUA_SURFING, EVERLASTING_JUMP -> {
-                int life = c.spell == SPIDER_CLIMB ? c.scaled(250, 20) :
-                    c.spell == AQUA_SURFING ? c.scaled(600, 200) : c.scaled(100, 80);
-                return c.channel(life, false, age -> {
-                    if (c.spell == AQUA_SURFING) {
-                        if (p.isInWater())
-                            SpellCast.buff(p, MobEffects.DOLPHINS_GRACE, 10, 1);
-                    } else if (c.spell == SPIDER_CLIMB && p.horizontalCollision
-                            || c.spell == EVERLASTING_JUMP && age % 10 == 0 && p.isUsingItem()) {
-                        p.setDeltaMovement(p.getDeltaMovement().x, c.spell == SPIDER_CLIMB ? .25 : .65, p.getDeltaMovement().z);
-                        p.hurtMarked = true;
-                        p.fallDistance = 0;
-                    }
+            case SPIDER_CLIMB, EVERLASTING_JUMP -> {
+                return SpellSequence.movement(c, c.spell == SPIDER_CLIMB ? c.scaled(250, 20) : c.scaled(100, 80));
+            }
+            case AQUA_SURFING -> {
+                return c.channel(c.scaled(600, 200), false, age -> {
+                    if (p.isInWater())
+                        SpellCast.buff(p, MobEffects.DOLPHINS_GRACE, 10, 1);
                     return true;
                 });
             }

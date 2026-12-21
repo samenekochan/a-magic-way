@@ -52,6 +52,16 @@ public final class ModAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CASTABLE = ATTACHMENTS
         .register("castable", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
 
+    // Request input changes only while a movement spell is running.
+    @SuppressWarnings("null")
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MOVEMENT_SPELL = ATTACHMENTS
+        .register("movement_spell", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+
+    // The local client suppresses input only while this tracked ice shell exists.
+    @SuppressWarnings("null")
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> FROZEN_BY = ATTACHMENTS
+        .register("frozen_by", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+
     // Observers also need the pose for third-person casting animations.
     @SuppressWarnings("null")
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> SPELL_POSE = ATTACHMENTS

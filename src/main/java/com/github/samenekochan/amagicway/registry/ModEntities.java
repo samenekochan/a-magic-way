@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import com.github.samenekochan.amagicway.entity.SpellProjectile;
+import com.github.samenekochan.amagicway.entity.LightOrb;
 import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
 import com.github.samenekochan.amagicway.entity.WallEntity;
 import com.github.samenekochan.amagicway.AMagicWay;
@@ -88,8 +89,10 @@ public final class ModEntities {
         timed("freeze_effect", .01F, .01F, 60);
     public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> ICE_SPIKE =
         timed("ice_spike", .01F, .01F, 60);
-    public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> LIGHT_SOURCE =
-        timed("magic_light_source", .01F, .01F, 1200);
+    public static final DeferredHolder<EntityType<?>, EntityType<LightOrb>> LIGHT_SOURCE =
+        ENTITIES.register("magic_light_source", () -> EntityType.Builder.<LightOrb>of(LightOrb::new, MobCategory.MISC)
+            .sized(.01F, .01F).fireImmune().clientTrackingRange(8).updateInterval(1)
+            .build(AMagicWay.MODID + ":magic_light_source"));
     public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> AEGIS_AURA =
         timed("aegis_aura", .1F, .1F, 400);
     public static final DeferredHolder<EntityType<?>, EntityType<TimedSpellEntity>> HEALING_TOTEM =
