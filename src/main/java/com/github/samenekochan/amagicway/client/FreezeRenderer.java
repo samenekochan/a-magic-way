@@ -1,6 +1,8 @@
 package com.github.samenekochan.amagicway.client;
 
 import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.spell.MagicFreeze;
+import net.minecraft.client.Minecraft;
 import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
@@ -49,9 +51,21 @@ final class FreezeRenderer extends EntityRenderer<TimedSpellEntity> {
     @Override
     public void render(TimedSpellEntity entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers,
         int light) {
+        var target = entity.frozenTarget();
+        var mc = Minecraft.getInstance();
+        if (target == null || (target == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()))
+            return;
+        float amount = MagicFreeze.amount(target, partial);
+        if (amount <= 0)
+            return;
+        float scale = .2F + .8F * amount;
+        int alpha = Math.round(255 * Math.min(1, amount / .6F));
         pose.pushPose();
-        pose.scale(-1, -1, 1);
-        ice.render(pose, buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+        var offset = target.getPosition(partial).subtract(entity.getPosition(partial));
+        pose.translate(offset.x, offset.y, offset.z);
+        pose.scale(-scale, -scale, scale);
+        ice.render(pose, buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, OverlayTexture.NO_OVERLAY,
+            (alpha << 24) | 0xffffff);
         pose.popPose();
     }
 }

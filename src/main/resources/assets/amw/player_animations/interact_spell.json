@@ -1,0 +1,23 @@
+{
+    "format_version": "1.8.0",
+    "animations": {
+        "interact_spell": {
+            "animation_length": 0.15,
+            "loop": "hold_on_last_frame",
+            "bones": {
+                "right_arm": {
+                    "rotation": {
+                        "0.0": [-15, 0, 0],
+                        "0.15": [-54, -8, 0]
+                    }
+                },
+                "right_item": {
+                    "rotation": {
+                        "0.0": [0, 0, 0],
+                        "0.15": [-16, 0, 0]
+                    }
+                }
+            }
+        }
+    }
+}

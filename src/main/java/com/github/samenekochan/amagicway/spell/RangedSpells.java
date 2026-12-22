@@ -106,7 +106,6 @@ final class RangedSpells {
             case FIREFLIES_SOUL -> launch(c, start, c.look.scale(.15), 100);
             case BUBBLE_TRAP -> launch(c, start, c.look.scale(.6 + .1 * c.power), 200);
             case TOXIC_FLOOD -> launch(c, start, c.look.scale(.75), 30);
-            case WIND_PROJECTILE -> launch(c, start, c.look.scale(.5 + .1 * c.power), 40);
             case POLTERGEIST -> launch(c, start, c.look.scale(.9), 40);
             case ARMADILLO_SPINNER -> launch(c, start, c.look, 200);
             case MAGICAL_SWORD -> {
@@ -236,7 +235,7 @@ final class RangedSpells {
                 case MULTIPLE_FIRE_BULLET, SCORCHING_SHOOT, EXPLOSION, FIREFLIES_SOUL -> ParticleTypes.FLAME;
                 case VOID_SWARM, ATOMIC_DESTRUCTION -> ParticleTypes.REVERSE_PORTAL;
                 case BUBBLE_RUSH, BUBBLE_TRAP -> ParticleTypes.BUBBLE_POP;
-                case WIND_PROJECTILE, GUSTING_ARROW -> ParticleTypes.CLOUD;
+                case GUSTING_ARROW -> ParticleTypes.CLOUD;
                 case TOXIC_FLOOD -> ParticleTypes.SNEEZE;
                 default -> ParticleTypes.CRIT;
             };
@@ -324,12 +323,11 @@ final class RangedSpells {
                 c.near(point, 7).stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(point)))
                     .ifPresent(e -> c.lightning(e.position()));
             });
-            case THROWING_ANCOR, WIND_PROJECTILE, ARMADILLO_SPINNER -> {
+            case THROWING_ANCOR, ARMADILLO_SPINNER -> {
                 c.particles(ParticleTypes.GUST, point, .7, 2);
-                for (var e : c.near(point, c.spell == WIND_PROJECTILE ? 3 + .33 * c.power : 3)) {
+                for (var e : c.near(point, 3)) {
                     push(e, e.position().subtract(point).add(0, .5, 0).normalize().scale(1.5));
-                    if (c.spell != WIND_PROJECTILE)
-                        c.damage(e, c.spell == THROWING_ANCOR ? 5 : 2);
+                    c.damage(e, c.spell == THROWING_ANCOR ? 5 : 2);
                 }
             }
             case ICE_SHARD, ICE_BRANCH, ICE_BOUNCE -> {

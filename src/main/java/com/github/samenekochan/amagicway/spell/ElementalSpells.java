@@ -4,12 +4,10 @@ import com.github.samenekochan.amagicway.entity.SpellProjectile;
 import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
 import com.github.samenekochan.amagicway.registry.ModEntities;
 import com.github.samenekochan.amagicway.registry.ModSpells;
-import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -47,7 +45,7 @@ public final class ElementalSpells {
     }
 
     public static boolean lightningBolt(ServerPlayer player, InteractionHand hand) {
-        return SpellSequence.lightning(player, BasicSpells.atView(player, 96).position());
+        return SpellSequence.lightning(player, BasicSpells.atView(player, 96));
     }
 
     // #anchor Spells : Projectiles
@@ -77,7 +75,11 @@ public final class ElementalSpells {
         projectile.setWaterOrb(type == ModEntities.MAGIC_ORB.get() && !linear);
         projectile.configure(power, radiusBonus, linear);
         var direction = player.getLookAngle();
-        projectile.setPos(player.getEyePosition().add(direction));
+        // castSpellOrb uses a two-block dead zone and lowers the origin when aiming down.
+        var start = player.getEyePosition().add(direction.scale(linear ? 2 : 1));
+        if (linear)
+            start = start.add(0, -Math.max(player.getXRot() / 90.0, 0), 0);
+        projectile.setPos(start);
         projectile.shoot(direction.x, direction.y, direction.z, (float) speed, 0);
         return player.serverLevel().addFreshEntity(projectile);
     }
@@ -96,17 +98,41 @@ public final class ElementalSpells {
             push(target, shot.getDeltaMovement().normalize().scale(.4));
     }
 
-    // #anchor Spell : Levitate
-    static boolean levitate(SpellCast cast) {
+    // #anchor Spells : Levitate and Wind Projectile share the wind orb, not its impact.
+    static boolean windOrb(SpellCast cast) {
+        boolean burst = cast.spell == AdvancedSpell.WIND_PROJECTILE;
         var orb = ModEntities.MAGIC_ORB.get().create(cast.level);
         if (orb == null)
             return false;
         orb.setOwner(cast.player);
-        orb.wind(cast.power);
+        orb.wind(cast.power, burst);
         orb.setPos(cast.player.getEyePosition().add(cast.look.scale(2))
             .subtract(0, Math.max(0, cast.player.getXRot() / 90.0), 0));
-        orb.setDeltaMovement(cast.look.scale(.4));
+        orb.setDeltaMovement(cast.look.scale(burst ? .5 + .1 * cast.power : .4));
         return cast.level.addFreshEntity(orb);
+    }
+
+    private static void windBurst(ServerPlayer player, Vec3 pos, double power) {
+        var level = player.serverLevel();
+        level.sendParticles(CastingParticles.EFFECTS.get(SpellEffect.MAGIC_SWIRL).get(),
+            pos.x, pos.y + 1, pos.z, 0, 4, .4, 0, 1);
+
+        // burstCast fires every two ticks while its remaining duration is nonnegative.
+        int ticks = 2 * (1 + (int) Math.floor((5 + 2 * power) / 2));
+        var affected = targets(player, pos, 3 + .33 * power, false);
+        if (affected.isEmpty())
+            return;
+        SpellTimeline.run(player, ticks, age -> {
+            if (age % 2 == 0) {
+                for (var target : affected) {
+                    if (target.isAlive() && target.level() == level && !target.isSpectator()) {
+                        // The self offset (0, .1, 0) is divided by its length plus .1.
+                        push(target, new Vec3(0, .5, 0));
+                    }
+                }
+            }
+            return true;
+        }, () -> {});
     }
 
     private static void lift(ServerPlayer player, Vec3 pos, double power) {
@@ -134,47 +160,47 @@ public final class ElementalSpells {
         if (!(projectile.getOwner() instanceof ServerPlayer player) || player.level() != projectile.level())
             return;
         var level = player.serverLevel();
-        if (projectile.windOrb()) {
+        if (projectile.windBurst()) {
+            windBurst(player, pos, power);
+        } else if (projectile.windOrb()) {
             lift(player, pos, power);
         } else if (projectile.waterOrb()) {
             level.sendParticles(CastingParticles.WATER_BOMB.get(), pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
             for (var target : targets(player, pos, 6, false)) {
                 target.hurt(level.damageSources().indirectMagic(projectile, player), (float) (1 + power));
-                push(target, target.position().subtract(pos).add(0, 1, 0).normalize().scale(1.5));
+                var offset = target.position().subtract(pos).add(0, 1, 0);
+                var impulse = offset.scale(1.5 / (offset.length() + .1));
+                double horizontal = impulse.horizontalDistance();
+                push(target, impulse.multiply(horizontal, 1, horizontal));
             }
         } else if (projectile.getType() == ModEntities.MAGIC_ICICLE.get()) {
-            var floor = BlockPos.containing(pos);
-            while (floor.getY() > level.getMinBuildHeight() && level.getBlockState(floor).getCollisionShape(level, floor).isEmpty())
-                floor = floor.below();
-            if (floor.getY() <= level.getMinBuildHeight() && level.getBlockState(floor).isAir())
+            var floor = level.clip(new ClipContext(pos.add(0, 1, 0),
+                new Vec3(pos.x, level.getMinBuildHeight() - 1, pos.z),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, projectile));
+            if (floor.getType() == net.minecraft.world.phys.HitResult.Type.MISS)
                 return;
-            var shape = level.getBlockState(floor).getCollisionShape(level, floor);
-            if (shape.isEmpty())
-                return;
-            var spike = new Vec3(pos.x, floor.getY() + shape.max(net.minecraft.core.Direction.Axis.Y), pos.z);
+            var spike = floor.getLocation();
             summon(level, ModEntities.ICE_SPIKE.get(), spike, 60);
             for (var target : targets(player, spike, 4, false)) {
-                int duration = (int) (60 + power * 90);
-                if (target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN))
-                    continue;
-                var ice = summon(level, ModEntities.FREEZE_EFFECT.get(), target.position(), duration);
-                if (ice != null)
-                    ice.freeze(target, 2 + (int) (power * .5));
-                if (!(target instanceof Player))
-                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, duration, 255, false, false));
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 255, false, false));
+                TimedSpellEntity.freeze(target, MagicFreeze.Source.ICICLE, power, (int) (60 + power * 90), 2 + (int) (power * .5));
             }
         } else if (projectile.getType() == ModEntities.ORB_DUMMY.get()) {
             for (var target : targets(player, pos, 2 + .1 * radiusBonus, false)) {
                 target.hurt(level.damageSources().indirectMagic(projectile, player), 1);
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                    (int) (20 + power * 20), (int) (.3 * power), false, false));
+                TimedSpellEntity.freeze(target, MagicFreeze.Source.SNOWFLAKE, power, (int) (20 + power * 20), 0);
             }
         } else {
             level.sendParticles(CastingParticles.FIRE_IMPACT.get(), pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
             for (var target : targets(player, pos, 2 + .1 * radiusBonus, false))
-                target.igniteForSeconds((float) (2 + power));
+                setFire(target, (float) (2 + power));
         }
+    }
+
+    // #anchor Spells : setFire applies initial damage only on first ignition.
+    static void setFire(LivingEntity target, float seconds) {
+        if (!target.isOnFire())
+            target.hurt(target.damageSources().inFire(), seconds / 3);
+        target.igniteForSeconds(seconds);
     }
 
     static TimedSpellEntity summon(ServerLevel level, EntityType<TimedSpellEntity> type, Vec3 pos, int ticks) {

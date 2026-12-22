@@ -81,6 +81,10 @@ public final class CastingSounds {
     // #anchor Casting : Successful Release Sound
     public static void released(ServerPlayer player, SpellDefinition spell) {
         RELEASE.forEach(layer -> layer.play(player));
+        playElements(player, spell);
+    }
+
+    static void playElements(ServerPlayer player, SpellDefinition spell) {
         for (String attribute : spell.attributes()) {
             for (Layer layer : ELEMENTS.getOrDefault(attribute, List.of()))
                 layer.play(player);

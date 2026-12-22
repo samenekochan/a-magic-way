@@ -5,9 +5,8 @@ public final class SoulMath {
     private SoulMath() {
     }
 
-    public static double clamp(double soul, double capacity) {
-        double maximum = Double.isFinite(capacity) ? Math.max(0.0, capacity) : 0.0;
-        return Double.isNaN(soul) ? 0.0 : Math.clamp(soul, 0.0, maximum);
+    public static double stored(double soul) {
+        return Double.isNaN(soul) ? 0.0 : Math.clamp(soul, 0.0, Double.MAX_VALUE);
     }
 
     public static double regenerationPerSecond(int interval, double bonus) {
@@ -19,7 +18,11 @@ public final class SoulMath {
     }
 
     public static double regenerate(double soul, double capacity, int interval, double bonus) {
-        return clamp(clamp(soul, capacity) + regenerationPerSecond(interval, bonus) / 20.0, capacity);
+        // Capacity limits regeneration. Equipment changes never discard earned soul.
+        double current = stored(soul);
+        if (!Double.isFinite(capacity) || current >= capacity)
+            return current;
+        return Math.min(capacity, current + regenerationPerSecond(interval, bonus) / 20.0);
     }
 
     public static boolean canConsume(double soul, double cost) {

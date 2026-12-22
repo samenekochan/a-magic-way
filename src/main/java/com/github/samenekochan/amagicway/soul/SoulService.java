@@ -19,12 +19,12 @@ public final class SoulService {
     @SuppressWarnings("null") // The registered attachment supplier always supplies a value, defaulting to
                               // 0.0.
     public static double current(Player player) {
-        return SoulMath.clamp(player.getData(ModAttachments.SOUL), capacity(player));
+        return SoulMath.stored(player.getData(ModAttachments.SOUL));
     }
 
     @SuppressWarnings("null") // The registered attachment supplier is non-null.
     public static double set(ServerPlayer player, double value) {
-        double clamped = SoulMath.clamp(value, capacity(player));
+        double clamped = SoulMath.stored(value);
         if (Double.compare(player.getData(ModAttachments.SOUL), clamped) != 0) {
             player.setData(ModAttachments.SOUL, clamped);
         }

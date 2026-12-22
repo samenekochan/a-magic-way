@@ -14,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-public record PrivateMarkers(List<UUID> targets, int ticks) implements CustomPacketPayload {
+public record PrivateMarkers(List<UUID> targets, int ticks, boolean souls) implements CustomPacketPayload {
     private static final Type<PrivateMarkers> TYPE = new Type<>(
         ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "private_markers"));
 
@@ -24,17 +24,21 @@ public record PrivateMarkers(List<UUID> targets, int ticks) implements CustomPac
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, StreamCodec.composite(
+        event.registrar("2").playToClient(TYPE, StreamCodec.composite(
             UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(256)), PrivateMarkers::targets,
-            ByteBufCodecs.VAR_INT, PrivateMarkers::ticks, PrivateMarkers::new),
+            ByteBufCodecs.VAR_INT, PrivateMarkers::ticks, ByteBufCodecs.BOOL, PrivateMarkers::souls, PrivateMarkers::new),
             (packet, context) -> SpellMarkers.show(context.player(), packet));
     }
 
     static void show(ServerPlayer player, List<LivingEntity> targets, int ticks) {
+        show(player, targets, ticks, false);
+    }
+
+    static void show(ServerPlayer player, List<LivingEntity> targets, int ticks, boolean souls) {
         for (int i = 0; i < targets.size(); i += 256) {
             var batch = targets.subList(i, Math.min(i + 256, targets.size()));
             PacketDistributor.sendToPlayer(player, new PrivateMarkers(batch.stream()
-                .map(LivingEntity::getUUID).toList(), ticks));
+                .map(LivingEntity::getUUID).toList(), ticks, souls));
         }
     }
 }

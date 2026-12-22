@@ -1,0 +1,7 @@
+{
+    "values": [
+        "minecraft:magic",
+        "minecraft:indirect_magic",
+        "#amw:is_magic_freeze"
+    ]
+}

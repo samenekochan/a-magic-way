@@ -5,16 +5,22 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import com.github.samenekochan.amagicway.registry.ModAttachments;
+import com.github.samenekochan.amagicway.registry.ModSpells;
 import com.github.samenekochan.amagicway.soul.SoulService;
 import com.github.samenekochan.amagicway.soul.CastingHudState;
 import com.github.samenekochan.amagicway.soul.CastingHudSync;
 import com.github.samenekochan.amagicway.entity.LightOrb;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.resources.ResourceLocation;
+import com.github.samenekochan.amagicway.AMagicWay;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -54,6 +60,8 @@ abstract class SpellSequence {
         var sequence = ACTIVE.remove(player.getUUID());
         if (sequence != null) {
             CastingService.castable(player, false);
+            if (sequence instanceof Burst burst && !burst.snow)
+                SpellPose.NONE.sync(player, burst.hand);
             sequence.finish();
             CastingHudSync.clear(player);
         }
@@ -126,7 +134,8 @@ abstract class SpellSequence {
         Burst(ServerPlayer player, InteractionHand hand, int shots, boolean snow, double fire) {
             this.weapon = player.getItemInHand(hand);
             this.hand = hand;
-            this.total = shots;
+            // A release burst already fired its first shot during the initial cast.
+            this.total = snow ? shots : shots + 1;
             this.shots = shots;
             this.snow = snow;
             this.fire = fire;
@@ -136,6 +145,10 @@ abstract class SpellSequence {
         boolean advance(ServerPlayer player) {
             if (weapon.isEmpty() || player.getItemInHand(hand) != weapon)
                 return false;
+            if (!snow && pressed && (!player.isUsingItem() || player.getUseItem() != weapon)) {
+                pressed = false;
+                SpellPose.NONE.sync(player, hand);
+            }
             if (snow && pressed && player.isUsingItem() && player.getUseItem() == weapon) {
                 var direction = player.getLookAngle();
                 var ball = new Snowball(player.level(), player);
@@ -156,11 +169,20 @@ abstract class SpellSequence {
             return;
         }
         if (sequence instanceof Burst burst && item == burst.weapon) {
-            if (burst.pressed && !pressed && !burst.snow && ElementalSpells.bullet(player, burst.fire)
-                    && --burst.shots == 0)
-                stop(player);
+            if (burst.pressed && !pressed && !burst.snow && ElementalSpells.bullet(player, burst.fire)) {
+                CastingSounds.playElements(player, ModSpells.FIRE_BULLET);
+                if (--burst.shots == 0) {
+                    stop(player);
+                    return;
+                }
+                progress(player, burst.total - burst.shots, burst.total);
+            }
             burst.pressed = pressed;
-            CastingService.castable(player, pressed);
+            // A queued bullet is already charged. Only snowballs repeat the casting loop.
+            if (burst.snow)
+                CastingService.castable(player, pressed);
+            else
+                (pressed ? SpellPose.INTERACT : SpellPose.NONE).sync(player, burst.hand);
         }
     }
 
@@ -170,7 +192,65 @@ abstract class SpellSequence {
     }
 
     static void bullets(ServerPlayer player, InteractionHand hand, int count, double fire) {
-        ACTIVE.put(player.getUUID(), new Burst(player, hand, count, false, fire));
+        var burst = new Burst(player, hand, count, false, fire);
+        ACTIVE.put(player.getUUID(), burst);
+        progress(player, 1, burst.total);
+    }
+
+    // #anchor Spells : Provoke
+    static boolean provoke(SpellCast cast) {
+        var player = cast.player;
+        if (active(player))
+            return false;
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        var jump = player.getAttribute(Attributes.JUMP_STRENGTH);
+        if (speed == null || jump == null)
+            return false;
+        var id = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "provoke");
+        int total = cast.scaled(60, 20);
+        speed.addTransientModifier(new AttributeModifier(id, -.6, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        jump.addTransientModifier(new AttributeModifier(id, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        ACTIVE.put(player.getUUID(), new SpellSequence() {
+            int elapsed;
+
+            @Override
+            boolean advance(ServerPlayer caster) {
+                if (caster.serverLevel() != cast.level)
+                    return false;
+                SpellPose.RISE.sync(caster, cast.hand);
+                SpellEffect.AREA_BOX.spawn(cast, caster.position().add(0, .01, 0));
+                var focus = caster.position().add(0, 1, 0);
+                for (var target : cast.near(caster.position(), 21)) {
+                    if (target instanceof Animal || target instanceof net.minecraft.world.entity.decoration.ArmorStand
+                            || target instanceof com.github.samenekochan.amagicway.entity.DecoyObelisk
+                            || target instanceof com.github.samenekochan.amagicway.entity.IceSculpture)
+                        continue;
+                    var delta = focus.subtract(target.position());
+                    var pull = delta.scale(.03 / (delta.length() + 1));
+                    double lift = target.isInWater() ? .03 : target.onGround() && target.horizontalCollision ? .3 : 0;
+                    if (target instanceof ServerPlayer other) {
+                        other.push(pull.x * 22.5, lift * 5 - .6, pull.z * 22.5);
+                        other.hurtMarked = true;
+                    } else if (target instanceof Mob mob) {
+                        mob.lookAt(caster, 180, 180);
+                        mob.push(pull.x, lift, pull.z);
+                    }
+                }
+                progress(caster, ++elapsed, total);
+                return elapsed < total;
+            }
+
+            @Override
+            void finish() {
+                speed.removeModifier(id);
+                jump.removeModifier(id);
+                SpellPose.NONE.sync(player, cast.hand);
+                cast.spell.startCooldown(cast);
+            }
+        });
+        player.displayClientMessage(Component.translatable("message.amw.cancel_storm"), true);
+        SpellEffect.PROVOKE_CIRCLE.spawn(cast, player.position().add(0, .5, 0));
+        return true;
     }
 
     // #anchor Spells : Spider Climb and Everlasting Jump
@@ -276,11 +356,15 @@ abstract class SpellSequence {
 
     static boolean heldBurst(ServerPlayer player, InteractionHand hand, int duration,
             BooleanSupplier ready, BooleanSupplier pulse) {
+        return heldBurst(player, hand, duration, 4, ready, pulse);
+    }
+
+    static boolean heldBurst(ServerPlayer player, InteractionHand hand, int duration, int interval,
+            BooleanSupplier ready, BooleanSupplier pulse) {
         if (active(player) || !ready.getAsBoolean())
             return false;
         int slot = player.getInventory().selected;
         // Bedrock's burstCast waits one interval and includes the pulse at countdown zero.
-        int interval = 4;
         int total = (duration / interval + 1) * interval;
         player.setData(ModAttachments.HOLDING_CAST, hand == InteractionHand.MAIN_HAND ? 1 : 2);
         player.displayClientMessage(Component.translatable("message.amw.cancel_storm"), true);
@@ -332,26 +416,30 @@ abstract class SpellSequence {
         return true;
     }
 
-    // #anchor Spells : Lock the original aim point during the warning
-    static boolean lightning(ServerPlayer player, Vec3 target) {
+    // #anchor Lightning Bolt : The warning stays at the original aim point. A living target can move.
+    static boolean lightning(ServerPlayer player, BasicSpells.Target aim) {
         int start = player.tickCount;
+        var level = player.serverLevel();
+        var origin = aim.position();
+        var entity = aim.entity();
+        level.sendParticles(CastingParticles.EFFECTS.get(SpellEffect.AREA_CIRCLE_BLAST).get(),
+            origin.x, origin.y + .2, origin.z, 1, 0, 0, 0, 0);
         ACTIVE.put(player.getUUID(), new SpellSequence() {
             boolean advance(ServerPlayer caster) {
-                var level = caster.serverLevel();
+                if (caster.level() != level || entity != null && (!entity.isAlive() || entity.level() != level))
+                    return false;
                 if (caster.tickCount - start < 10) {
                     progress(caster, caster.tickCount - start, 10);
-                    for (int i = 0; i < 24; i++) {
-                        double angle = Math.PI * i / 12;
-                        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.x + Math.cos(angle) * 1.5,
-                            target.y + .2, target.z + Math.sin(angle) * 1.5, 1, 0, 0, 0, 0);
-                    }
                     return true;
                 }
+                var target = entity == null ? origin : entity.position();
                 var bolt = EntityType.LIGHTNING_BOLT.create(level);
                 if (bolt != null) {
                     bolt.setPos(target);
                     bolt.setCause(caster);
                     level.addFreshEntity(bolt);
+                    level.sendParticles(CastingParticles.EFFECTS.get(SpellEffect.LIGHTNING_CAST_IMPACT).get(),
+                        target.x, target.y + 1, target.z, 1, 0, 0, 0, 0);
                     level.sendParticles(CastingParticles.LIGHTNING_SHAKE.get(), target.x, target.y, target.z,
                         1, 0, 0, 0, 0);
                 }

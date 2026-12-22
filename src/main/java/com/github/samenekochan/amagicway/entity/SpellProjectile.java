@@ -45,13 +45,17 @@ public final class SpellProjectile extends ThrowableProjectile {
         setNoGravity(true);
     }
 
-    public void wind(double power) {
-        entityData.set(VARIANT, 3);
+    public void wind(double power, boolean burst) {
+        entityData.set(VARIANT, burst ? 4 : 3);
         configure(power, 0, true);
     }
 
     public boolean windOrb() {
-        return entityData.get(VARIANT) == 3;
+        return entityData.get(VARIANT) == 3 || windBurst();
+    }
+
+    public boolean windBurst() {
+        return entityData.get(VARIANT) == 4;
     }
 
     public boolean thunderOrb() {

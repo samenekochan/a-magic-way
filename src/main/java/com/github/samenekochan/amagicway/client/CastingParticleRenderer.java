@@ -13,6 +13,7 @@ import com.github.samenekochan.amagicway.item.CastingWeaponUse;
 import com.github.samenekochan.amagicway.registry.ModAttachments;
 import com.github.samenekochan.amagicway.spell.CastingParticles;
 import com.github.samenekochan.amagicway.spell.CastingParticles.Color;
+import com.github.samenekochan.amagicway.spell.SpellEffect;
 import com.github.samenekochan.amagicway.spell.CastingParticles.Effect;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
@@ -62,16 +63,32 @@ public final class CastingParticleRenderer {
             (particle, world, x, y, z, dx, dy, dz) -> {
                 var location = new Vec3(x, y, z);
                 var ray = new Vec3(dx, dy, dz);
+                if (effect == SpellEffect.BURNING_ZONE) {
+                    var face = CastingParticles.EFFECTS.get(SpellEffect.AREA_BOX).getId();
+                    spawnBox(world, face, location, new Vec3(4, 2, 15), new Color(.51F, .08F, .26F, .85F));
+                    spawnBox(world, face, location, new Vec3(3.95, 1.5, 15), new Color(.95F, .8F, .38F, .6F));
+                    spawnBox(world, face, location, new Vec3(3.85, 1, 15), new Color(.95F, .86F, .72F, .3F));
+                    return null;
+                }
+                if (effect == SpellEffect.AREA_BOX) {
+                    spawnBox(world, type.getId(), location, ray);
+                    return null;
+                }
                 var tint = switch (effect) {
-                    case MAGIC_SWIRL -> new Color(.49F, .91F, .4F, 1);
+                    case MAGIC_SWIRL -> ray.y == .4F ? new Color(.65F, 1, .75F, 1) : ray.lengthSqr() > 0
+                        ? new Color(.93F, .86F, .12F, .5F) : new Color(.49F, .91F, .4F, 1);
+                    case AREA_CIRCLE_BLAST -> new Color(1, 1, 1, .5F);
+                    case HEALING_LINK -> new Color(.08F, .72F, .55F, 1);
                     case POTION_EFFECT -> new Color(.43F, 1, .73F, 1);
                     default -> Color.WHITE;
                 };
                 var variables = switch (effect) {
+                    case AREA_CIRCLE_BLAST -> vector("data", new Vec3(3, .9, 0));
                     case TENTACLE_SHADOW -> new Variable[] { new Variable("variable.duration", 5) };
                     case FIRE_LAND_CIRCLE -> new Variable[] { new Variable("variable.scale", 4) };
                     case WATER_FOUNTAIN -> vector("modifier", new Vec3(10, 2, 10));
-                    case MAGIC_SWIRL -> vector("modifier", new Vec3(4, .4, 0));
+                    case MAGIC_SWIRL -> vector("modifier", ray.lengthSqr() > 0 ? ray : new Vec3(4, .4, 0));
+                    case HEALING_LINK -> vector("ray", ray);
                     case SPREADING_PARTICLE -> java.util.stream.Stream.of(
                             new Variable[] { new Variable("variable.spread_curve", 1) },
                             vector("duration_speed_density", new Vec3(3, 2, 3)),
@@ -176,6 +193,25 @@ public final class CastingParticleRenderer {
             }
         }
         CHARGES.keySet().retainAll(active);
+    }
+
+    // #anchor Area box : A floor and four vertical faces from one server cue
+    private static void spawnBox(ClientLevel world, ResourceLocation face, Vec3 location, Vec3 data) {
+        boolean healing = data.x > 0;
+        double half = healing ? data.x / 2 : .375;
+        var dimensions = new Vec3(half, healing ? data.y / 2 : .75, healing ? 10 : .25);
+        var tint = healing ? new Color(.43F, 1, .73F, (float) data.z) : new Color(1, .91F, .38F, .4F);
+        spawnBox(world, face, location, dimensions, tint);
+    }
+
+    private static void spawnBox(ClientLevel world, ResourceLocation face, Vec3 location, Vec3 dimensions, Color tint) {
+        double half = dimensions.x;
+        long now = world.getGameTime();
+        for (double side : new double[] { -half, half }) {
+            spawn(world, face.withSuffix("_x"), location.add(0, 0, side), tint, now, vector("box", dimensions));
+            spawn(world, face.withSuffix("_z"), location.add(side, 0, 0), tint, now, vector("box", dimensions));
+        }
+        spawn(world, face, location, tint, now, vector("box", dimensions));
     }
 
     private static Variable[] vector(String name, Vec3 value) {

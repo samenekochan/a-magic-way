@@ -18,6 +18,8 @@ final class AreaSpells {
     private AreaSpells() {}
 
     static boolean cast(SpellCast c) {
+        if (c.spell == BURNING_HEALS)
+            return HealingSpells.burning(c);
         var center = switch (c.spell) {
             case SOUL_DEVOUR, TURN_UNDEAD, ABSOLUTE_AREA, FIRE_OBELISK_AREA, DEVINE_JUDGEMENT,
                 AREA_HEALS, TOXIC_STEP, SCORCH -> c.origin;
@@ -26,12 +28,14 @@ final class AreaSpells {
             case CUMULONIMBUS -> c.floor(c.aim(128));
             case LAVA_LAND -> c.floor(c.aim(96));
             case ENTANGLED, LIGHT_JUDGEMENT -> c.floor(c.aim(64));
-            case SHEPHERD, ATOMIC_HOLE, BURNING_HEALS, WATER_PUDDING, TENTACLE, TENTACLE_AREA -> c.floor(c.aim(72));
+            case SHEPHERD, ATOMIC_HOLE, WATER_PUDDING, TENTACLE, TENTACLE_AREA -> c.floor(c.aim(72));
             case ICE_GLACE -> c.aim(32 + 16 * c.power);
             default -> c.floor(c.aim(32));
         };
         if (!c.level.isLoaded(BlockPos.containing(center)))
             return false;
+        if (c.spell == AREA_HEALS)
+            return HealingSpells.area(c);
         var area = new AreaSpells.Zone(c, center);
         switch (c.spell) {
             case FIRE_OBELISK_AREA, TENTACLE_AREA -> {
@@ -116,7 +120,7 @@ final class AreaSpells {
                 case LIGHT_JUDGEMENT -> c.scaled(150, 20);
                 case TENTACLE, TENTACLE_AREA -> 120;
                 case MUTATION_VINES -> 100;
-                case FANG_BUFFER, BURNING_HEALS -> 300;
+                case FANG_BUFFER -> 300;
                 case BLOOD_POOL -> 350;
                 case WIND_BARRIER -> c.scaled(200, 30);
                 case ICE_GLACE, SCORCH -> 20;
@@ -130,7 +134,7 @@ final class AreaSpells {
                 case FANG_BUFFER -> 15;
                 case LIGHT_JUDGEMENT -> 10;
                 case ATOMIC_HOLE, HEALING_TOTEM, TURN_UNDEAD, SCORCH -> 5;
-                case BLOOD_POOL, LAVA_LAND, AREA_HEALS, BURNING_HEALS, SCORCHING_ASH -> 4;
+                case BLOOD_POOL, LAVA_LAND, SCORCHING_ASH -> 4;
                 default -> 2;
             };
             if (c.spell == MAGIC_SHIELD || c.spell == FIRE_OBELISK || c.spell == FIRE_OBELISK_AREA) {
@@ -262,16 +266,9 @@ final class AreaSpells {
                         if (e.getType().is(EntityTypeTags.UNDEAD))
                             c.damage(e, e.getHealth() < 10 ? 1000 : .1 + .2 * c.power);
                 }
-                case AREA_HEALS, HEALING_TOTEM, BURNING_HEALS -> {
-                    if (c.spell == BURNING_HEALS)
-                        SpellEffect.FIRE_DRIP_EFFECT.spawn(c, c.scatter(center, 5));
-                    else
-                        SpellEffect.POTION_EFFECT.spawn(c, center, new Vec3(5, c.spell == AREA_HEALS ? 40 : 25, 1));
-                    c.heal(center, 6, (c.spell == AREA_HEALS ? .3 : .1) * (1 + c.power), false);
-                    if (c.spell == BURNING_HEALS)
-                        for (var e : c.near(center, 6))
-                            if (e instanceof net.minecraft.world.entity.monster.Monster)
-                                e.igniteForSeconds(2);
+                case HEALING_TOTEM -> {
+                    SpellEffect.POTION_EFFECT.spawn(c, center, new Vec3(5, 25, 1));
+                    c.heal(center, 6, .1 * (1 + c.power), false);
                 }
                 case ATOMIC_HOLE -> {
                     c.particles(ParticleTypes.REVERSE_PORTAL, center, 2, 50);

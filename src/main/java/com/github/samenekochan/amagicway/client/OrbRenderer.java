@@ -33,14 +33,18 @@ final class OrbRenderer extends EntityRenderer<SpellProjectile> {
 
     OrbRenderer(EntityRendererProvider.Context context) {
         super(context);
+        var root = model();
+        core = root.getChild("core");
+        shell = root.getChild("shell");
+    }
+
+    static ModelPart model() {
         var mesh = new MeshDefinition();
         mesh.getRoot().addOrReplaceChild("core",
             CubeListBuilder.create().texOffs(0, 8).addBox(-1, -1, -1, 2, 2, 2), PartPose.ZERO);
         mesh.getRoot().addOrReplaceChild("shell", CubeListBuilder.create()
             .addBox(-2, -2, -2, 4, 4, 4, new CubeDeformation(-.25F)), PartPose.ZERO);
-        var root = LayerDefinition.create(mesh, 16, 16).bakeRoot();
-        core = root.getChild("core");
-        shell = root.getChild("shell");
+        return LayerDefinition.create(mesh, 16, 16).bakeRoot();
     }
 
     @Override

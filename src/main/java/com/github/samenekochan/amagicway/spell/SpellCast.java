@@ -28,7 +28,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.EvokerFangs;
@@ -183,14 +182,8 @@ final class SpellCast {
     void freeze(Vec3 pos, double radius, int duration) {
         var center = floor(pos);
         ElementalSpells.summon(level, ModEntities.ICE_SPIKE.get(), center, 60);
-        for (var mob : near(center, radius)) {
-            if (mob.hasEffect(MobEffects.MOVEMENT_SLOWDOWN))
-                continue;
-            buff(mob, MobEffects.MOVEMENT_SLOWDOWN, duration, 255);
-            var ice = ElementalSpells.summon(level, ModEntities.FREEZE_EFFECT.get(), mob.position(), duration);
-            if (ice != null)
-                ice.freeze(mob, scaled(2, .5));
-        }
+        for (var mob : near(center, radius))
+            TimedSpellEntity.freeze(mob, MagicFreeze.Source.ICICLE, power, duration, scaled(2, .5));
     }
 
     boolean execute() {
@@ -204,11 +197,11 @@ final class SpellCast {
                     SELF_REWIND, DIMENSIONAL_STASH -> TravelSpells.cast(this);
             case ELECTROCUTE, GRAVITY_PULL_ATTACK, BURNING_SLASH, CHAIN_DAMAGE, POISONUS_ATTACK, AEGIS,
                     ALTERNATE_DAMAGE, TARGETING_SHOOT -> CombatEffects.cast(this);
-            case LEVITATE -> ElementalSpells.levitate(this);
+            case LEVITATE, WIND_PROJECTILE -> ElementalSpells.windOrb(this);
             case EXPLOSION, MAGIC_LASSO, MAGNETISM, BUBBLE_RUSH, THROWING_ANCOR, CHARGED_ANCOR,
                     ICE_BRANCH, ICE_SHARD, POSSESION, ATOMIC_DESTRUCTION, WIND_CHARGE, ICE_BOUNCE, ICICLE_BOMB,
                     FIREFLIES_SOUL, BUBBLE_TRAP, TOXIC_FLOOD, MULTIPLE_FIRE_BULLET, VOID_SWARM, ARROW_BURST,
-                    WIND_PROJECTILE, CHAINING_TNT, EXPLODING_TNT, POLTERGEIST, GRAVITY_PULL_ARROW, EXPLOSIVE_ARROW,
+                    CHAINING_TNT, EXPLODING_TNT, POLTERGEIST, GRAVITY_PULL_ARROW, EXPLOSIVE_ARROW,
                     HEALING_ARROW, GUSTING_ARROW, SCORCHING_SHOOT, ARMADILLO_SPINNER, MAGICAL_SWORD,
                     RICOCHET_TRIDENT, ARROW_RAIN, METEOR_RAIN, MACHINE_GUN_ARROW -> RangedSpells.cast(this);
             case SOUL_DEVOUR, ABSOLUTE_AREA, FIRE_OBELISK, FIRE_OBELISK_AREA, WATER_FOUNTAIN, DEVINE_JUDGEMENT,
@@ -258,13 +251,11 @@ final class SpellCast {
             case CONVERT_SOUL -> {
                 return SpellSequence.convertSoul(player, hand, scaled(100, 10));
             }
-            case DEVINE_HEALING -> repeat(200, 5, age -> heal(origin, 12 + power, .2 + .2 * power, true));
+            case DEVINE_HEALING -> {
+                return HealingSpells.devine(this);
+            }
             case BOOK_OF_HEALING -> {
-                return channel(scaled(400, 50), false, age -> {
-                    if (age % 2 == 0)
-                        heal(player.position(), 7 + power, .1 + .1 * power, false);
-                    return true;
-                });
+                return HealingSpells.book(this);
             }
             case BLOOD_DRAIN, TELEKENESIS -> {
                 boolean drain = spell == BLOOD_DRAIN;
@@ -293,7 +284,7 @@ final class SpellCast {
                     && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
                     && !(e instanceof com.github.samenekochan.amagicway.entity.DecoyObelisk)
                     && !(e instanceof com.github.samenekochan.amagicway.entity.IceSculpture)
-                    && e.distanceToSqr(origin) <= 64 * 64), 400);
+                    && e.distanceToSqr(origin) <= 64 * 64), 400, true);
             case ENCHANCE_VEGETATION -> {
                 var center = BlockPos.containing(aim(16));
                 SpellCircle.ENCHANCE_VEGETATION.spawn(this, center.getBottomCenter().add(0, 1, 0));
@@ -342,14 +333,7 @@ final class SpellCast {
                 return sequence;
             }
             case PROVOKE -> {
-                return channel(scaled(60, 20), false, age -> {
-                    if (age % 5 == 0) {
-                        for (var entity : near(player.position(), 21))
-                            if (entity instanceof Mob mob)
-                                mob.setTarget(player);
-                    }
-                    return true;
-                });
+                return SpellSequence.provoke(this);
             }
             default -> throw new IllegalStateException(spell.name());
         }
@@ -391,7 +375,7 @@ final class SpellCast {
             double nearest = Math.clamp(Math.round(along * 2), 0, 10) * .5;
             if (target.distanceToSqr(first.add(view.scale(nearest))) > 9)
                 continue;
-            TimedSpellEntity.frostbite(target, scaled(90, 90), scaled(1.1, .25));
+            TimedSpellEntity.freeze(target, MagicFreeze.Source.FROSTBITE, power, scaled(90, 90), scaled(1.1, .25));
         }
         return true;
     }

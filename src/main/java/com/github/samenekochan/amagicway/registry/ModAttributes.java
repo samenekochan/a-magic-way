@@ -40,9 +40,19 @@ public final class ModAttributes {
         "soul_regeneration_bonus",
         () -> new RangedAttribute("attribute.amw.soul_regeneration_bonus", 0.0, -1024.0, 1024.0).setSyncable(true));
 
+    // #anchor Attributes : Magic defenses (percentage points)
+    public static final DeferredHolder<Attribute, Attribute> FREEZE_CONTROL = register("magic_freeze_control_resistance", 0, 0, 100);
+    public static final DeferredHolder<Attribute, Attribute> FREEZE_DAMAGE = register("magic_freeze_resistance", 0, 0, 100);
+    public static final DeferredHolder<Attribute, Attribute> MAGIC_RESISTANCE = register("magic_resistance", 0, 0, 100);
+
     // #anchor Attributes : Player Defaults
     @SuppressWarnings("null")
     public static void addPlayerAttributes(EntityAttributeModificationEvent event) {
+        for (var type : event.getTypes()) {
+            event.add(type, FREEZE_CONTROL);
+            event.add(type, FREEZE_DAMAGE);
+            event.add(type, MAGIC_RESISTANCE);
+        }
         event.add(EntityType.PLAYER, SOUL_CAPACITY);
         event.add(EntityType.PLAYER, SOUL_REGENERATION_BONUS);
         MAGIC_ATTRIBUTES.values().forEach(attribute -> event.add(EntityType.PLAYER, attribute));

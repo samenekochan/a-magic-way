@@ -33,6 +33,7 @@ public final class CastingAnimations {
 
     private static final ResourceLocation RELEASE = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "casting_done");
 
+    private static final ResourceLocation INTERACT = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "interact_spell");
     private static final ResourceLocation PULL = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "center_pull");
     private static final ResourceLocation RISE = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "rising");
     private static final ResourceLocation ROTATE = ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "rotation_left");
@@ -71,11 +72,11 @@ public final class CastingAnimations {
                     release.sequence = sequenceId;
                 }
                 boolean charging = CastingWeaponUse.isCastable(player);
-                if (charging || holding != 0 || !player.isAlive() || player.isSpectator()
+                int value = player.getData(ModAttachments.SPELL_POSE);
+                if (value != 0 || charging || holding != 0 || !player.isAlive() || player.isSpectator()
                         || !CastingWeaponUse.canUse(player.getItemInHand(release.hand)))
                     release.endTick = 0;
                 boolean releasing = player.tickCount < release.endTick;
-                int value = player.getData(ModAttachments.SPELL_POSE);
                 var hand = value < 0 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
                 var pose = SpellPose.read(value, hand);
                 if (pose == SpellPose.NONE && holding == 0 && !charging && !releasing) {
@@ -84,6 +85,7 @@ public final class CastingAnimations {
                     return PlayState.STOP;
                 }
                 Animation current = PlayerAnimResources.getAnimation(switch (pose) {
+                    case INTERACT -> INTERACT;
                     case PULL -> PULL;
                     case RISE -> RISE;
                     case ROTATE_LEFT -> ROTATE;

@@ -22,6 +22,9 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 public final class FirstPersonCasting {
     private static LocalPlayer owner;
     private static int lastRelease;
+    private static int aimTicks;
+    private static int previousAimTicks;
+    private static InteractionHand aimHand = InteractionHand.MAIN_HAND;
     private static int holdStart = -1;
     private static int chargeStart = -1;
     private static int releaseStart = -1;
@@ -42,6 +45,7 @@ public final class FirstPersonCasting {
         var player = Minecraft.getInstance().player;
         if (player != owner) {
             owner = player;
+            aimTicks = previousAimTicks = 0;
             holdStart = -1;
             lastRelease = player == null ? 0 : player.getData(ModAttachments.CAST_RELEASE);
             chargeStart = releaseStart = -1;
@@ -66,6 +70,18 @@ public final class FirstPersonCasting {
             holdStart = chargeStart = releaseStart = -1;
             weapon = ItemStack.EMPTY;
             return;
+        }
+        // Ease queued shots into a steady aim without restarting the charge or release clips.
+        int poseValue = player.getData(ModAttachments.SPELL_POSE);
+        var poseHand = poseValue < 0 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        previousAimTicks = aimTicks;
+        if (SpellPose.read(poseValue, poseHand) == SpellPose.INTERACT && player.isUsingItem()
+                && player.getUsedItemHand() == poseHand && !SelectionInput.down(player)) {
+            aimHand = poseHand;
+            aimTicks = Math.min(3, aimTicks + 1);
+            releaseStart = -1;
+        } else {
+            aimTicks = Math.max(0, aimTicks - 1);
         }
         int holding = player.getData(ModAttachments.HOLDING_CAST);
         if (holding != 0) {
@@ -107,7 +123,22 @@ public final class FirstPersonCasting {
         double seconds = 0;
         boolean activeHand = event.getHand() == hand && held == weapon;
         var pose = SpellPose.read(player.getData(ModAttachments.SPELL_POSE), event.getHand());
-        if (pose != SpellPose.NONE && !SelectionInput.down(player)) {
+        if (event.getHand() == aimHand && (aimTicks > 0 || previousAimTicks > 0)
+                && (pose == SpellPose.INTERACT || pose == SpellPose.NONE && releaseStart < 0 && chargeStart < 0 && holdStart < 0)) {
+            float amount = (previousAimTicks + (aimTicks - previousAimTicks) * event.getPartialTick()) / 3f;
+            int side = (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT)
+                != (aimHand == InteractionHand.OFF_HAND) ? -1 : 1;
+            var matrices = event.getPoseStack();
+            matrices.pushPose();
+            try {
+                matrices.translate(-side * .075f * amount, .035f * amount, -.06f * amount);
+                FirstPersonRigResources.INSTANCE.draw(event, player, held, null, 0);
+            } finally {
+                matrices.popPose();
+            }
+            return;
+        }
+        if (pose != SpellPose.NONE && pose != SpellPose.INTERACT && !SelectionInput.down(player)) {
             clip = pose == SpellPose.RISE ? BedrockItemAnimation.RISE : BedrockItemAnimation.PULL;
         } else if (activeHand && holdStart >= 0) {
             clip = BedrockItemAnimation.HOLD;

@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 
 public enum SpellPose {
-    NONE, PULL, RISE, ROTATE_LEFT;
+    NONE, PULL, RISE, ROTATE_LEFT, INTERACT;
 
     static SpellPose forSpell(AdvancedSpell spell) {
         return switch (spell) {
@@ -26,6 +26,8 @@ public enum SpellPose {
 
     public static SpellPose read(int value, InteractionHand hand) {
         int pose = hand == InteractionHand.MAIN_HAND ? value : -value;
+        if (pose == INTERACT.ordinal())
+            return INTERACT;
         return pose == ROTATE_LEFT.ordinal() ? ROTATE_LEFT : pose == PULL.ordinal() ? PULL
             : pose == RISE.ordinal() ? RISE : NONE;
     }

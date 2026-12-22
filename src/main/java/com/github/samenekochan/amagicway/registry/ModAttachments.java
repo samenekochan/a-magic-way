@@ -1,6 +1,7 @@
 package com.github.samenekochan.amagicway.registry;
 
 import java.util.Optional;
+import com.github.samenekochan.amagicway.spell.MagicFreeze;
 import net.minecraft.resources.ResourceLocation;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.soul.CastingHudState;
@@ -57,10 +58,10 @@ public final class ModAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MOVEMENT_SPELL = ATTACHMENTS
         .register("movement_spell", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
 
-    // The local client suppresses input only while this tracked ice shell exists.
+    // One snapshot per application. Both sides derive the remaining severity from game time.
     @SuppressWarnings("null")
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> FROZEN_BY = ATTACHMENTS
-        .register("frozen_by", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<MagicFreeze>> FREEZE = ATTACHMENTS
+        .register("freeze", () -> AttachmentType.builder(() -> MagicFreeze.NONE).sync(MagicFreeze.STREAM_CODEC).build());
 
     // Observers also need the pose for third-person casting animations.
     @SuppressWarnings("null")

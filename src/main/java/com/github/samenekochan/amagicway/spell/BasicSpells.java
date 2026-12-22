@@ -34,7 +34,7 @@ public final class BasicSpells {
     }
 
     // #anchor Targeting : castSpellAtView
-    record Target(Vec3 position, float yaw) {
+    record Target(Vec3 position, float yaw, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity entity) {
     }
 
     static Target atView(ServerPlayer player, double range) {
@@ -45,9 +45,9 @@ public final class BasicSpells {
         var hit = ProjectileUtil.getEntityHitResult(player, origin, origin.add(ray),
             player.getBoundingBox().expandTowards(ray).inflate(1), e -> !e.isSpectator() && e.isPickable(), limit);
         if (hit != null)
-            return new Target(hit.getEntity().position(), hit.getEntity().getYRot());
+            return new Target(hit.getEntity().position(), hit.getEntity().getYRot(), hit.getEntity());
         var point = block.getType() == HitResult.Type.MISS ? origin.add(ray.scale(.5)) : block.getLocation();
-        return new Target(point, player.getYRot());
+        return new Target(point, player.getYRot(), null);
     }
 
     // #anchor Spell : Dirt Wall
