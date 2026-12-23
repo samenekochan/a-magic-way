@@ -520,23 +520,43 @@ final class SpellCast {
             case FROSTBITE -> {
                 return SpellSequence.heldBurst(player, hand, scaled(120, 80), () -> true, this::frostbite);
             }
-            case FANG_AURA, WIND_WHIRL -> {
-                int duration = spell == FANG_AURA ? 720 : scaled(80, 40);
-                return channel(duration, false, age -> {
-                    if (spell == FANG_AURA && age % 36 == 0) {
+            case WIND_WHIRL -> {
+                return channel(scaled(80, 40), false, this::windWhirl);
+            }
+            case FANG_AURA -> {
+                return channel(720, false, age -> {
+                    if (age % 36 == 0) {
                         for (int i = 0; i < 12; i++)
                             fang(player.position().add(circle(i * Math.TAU / 12, 3)), i);
-                    } else if (spell == WIND_WHIRL && age % 4 == 0) {
-                        particles(ParticleTypes.GUST, player.position(), 1, 5);
-                        for (var e : near(player.position(), 2)) {
-                            damage(e, 2 + 2 * power);
-                            push(e, e.position().subtract(player.position()).normalize().scale(.8));
-                        }
                     }
                     return true;
                 });
             }
             default -> throw new IllegalStateException(spell.name());
+        }
+        return true;
+    }
+
+    // #anchor Wind Whirl
+    private boolean windWhirl(int age) {
+        // Bedrock scales horizontal knockback by the length of its horizontal component.
+        // Set a bounded velocity each tick so steering never accumulates impulses.
+        var view = player.getLookAngle();
+        boolean grounded = player.onGround();
+        double strength = grounded ? .7 : .8;
+        double speed = strength * strength * view.horizontalDistance();
+        double vertical = grounded ? player.getDeltaMovement().y : Math.max(-.8, (view.y - 1) * strength);
+        player.setDeltaMovement(view.x * speed, vertical, view.z * speed);
+        player.hurtMarked = true;
+
+        if (age % 4 == 0) {
+            var center = player.position();
+            particles(ParticleTypes.GUST, center, 1, 5);
+            for (var target : near(center, 2)) {
+                damage(target, 2 + 2 * power);
+                var away = target.position().subtract(center).add(0, 1, 0).normalize();
+                push(target, away.multiply(4, .5, 4));
+            }
         }
         return true;
     }
