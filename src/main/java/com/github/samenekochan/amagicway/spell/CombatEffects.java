@@ -62,6 +62,7 @@ final class CombatEffects {
                 || !(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile)
                 || !(projectile.getOwner() instanceof ServerPlayer owner))
             return;
+        ArrowSpells.enchant(owner, projectile);
         var guide = guidance(owner);
         if (guide == null)
             return;
@@ -186,8 +187,9 @@ final class CombatEffects {
                 }, () -> {});
             }
             case GRAVITY_PULL_ATTACK -> pull(c, target);
-            case POISONUS_ATTACK -> SpellCast.buff(target, MobEffects.POISON, c.scaled(30, 10),
-                (int) (.4 * BasicSpells.bonus(player, c.spell.definition, "dark_magic")));
+            case POISONUS_ATTACK -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                MobEffects.POISON, c.scaled(30, 10),
+                Math.clamp((int) (.4 * BasicSpells.bonus(player, c.spell.definition, "dark_magic")), 0, 255)));
             case CHAIN_DAMAGE -> {
                 attack.linked.removeIf(e -> !e.isAlive() || e.level() != c.level);
                 for (var other : attack.linked) {

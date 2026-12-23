@@ -1,6 +1,7 @@
 package com.github.samenekochan.amagicway.registry;
 
 import java.util.Objects;
+import com.github.samenekochan.amagicway.entity.GustingArrow;
 import com.github.samenekochan.amagicway.entity.MagicalSword;
 import com.github.samenekochan.amagicway.entity.IceSculpture;
 import com.github.samenekochan.amagicway.entity.DecoyObelisk;
@@ -44,6 +45,10 @@ public final class ModEntities {
         ENTITIES.register("trapped_soul_fragment", () -> EntityType.Builder.of(TrappedSoul::new, MobCategory.MISC)
             .sized(.25F, .25F).updateInterval(1).build("amw:trapped_soul_fragment"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<GustingArrow>> GUSTING_ARROW =
+        ENTITIES.register("gusting_arrow", () -> EntityType.Builder.of(GustingArrow::new, MobCategory.MISC)
+            .sized(.5F, .5F).noSave().clientTrackingRange(8).updateInterval(3).build("amw:gusting_arrow"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<MagicalSword>> MAGICAL_SWORD =
         ENTITIES.register("thrown_item_projectile", () -> EntityType.Builder.of(MagicalSword::new, MobCategory.MISC)
             .sized(.25F, .25F).noSave().updateInterval(1).build("amw:thrown_item_projectile"));
@@ -75,10 +80,17 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<WallEntity>> DIRT_WALL = wall("dirt_wall", false);
     public static final DeferredHolder<EntityType<?>, EntityType<WallEntity>> SOLID_ENTITY = wall("solid_entity", true);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<WallEntity>> STEP_PLATFORM =
+        wall("step_platform", true, 1);
+
     private static DeferredHolder<EntityType<?>, EntityType<WallEntity>> wall(String id, boolean solid) {
+        return wall(id, solid, solid ? 3 : .01F);
+    }
+
+    private static DeferredHolder<EntityType<?>, EntityType<WallEntity>> wall(String id, boolean solid, float height) {
         return ENTITIES.register(id, () -> EntityType.Builder.<WallEntity>of(
             (type, level) -> new WallEntity(type, level, solid), MobCategory.MISC)
-            .sized(solid ? 1 : 0.01F, solid ? 3 : 0.01F).fireImmune().clientTrackingRange(8)
+            .sized(solid ? 1 : 0.01F, height).fireImmune().clientTrackingRange(8)
             .build(AMagicWay.MODID + ":" + id));
     }
 

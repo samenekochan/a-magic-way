@@ -113,6 +113,12 @@ public final class CastingParticles {
         java.util.Arrays.stream(SpellEffect.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(
             effect -> effect, effect -> TYPES.register(effect.id(), () -> new SimpleParticleType(false))));
 
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TNT_RING =
+        TYPES.register("tnt_ring", () -> new SimpleParticleType(false));
+
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_LINK =
+        TYPES.register("blood_link", () -> new SimpleParticleType(false));
+
     private CastingParticles() {
     }
 

@@ -35,8 +35,13 @@ public final class ThunderShots {
         var arrow = new Arrow(owner.level(), owner, Items.ARROW.getDefaultInstance(), null);
         arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
         arrow.getPersistentData().putBoolean(MARKER, true);
+        arrow.setPos(owner.getEyePosition().add(direction));
         arrow.shoot(direction.x, direction.y, direction.z, 2.9F, 0);
-        return owner.level().addFreshEntity(arrow);
+        if (!owner.level().addFreshEntity(arrow))
+            return false;
+        if (owner instanceof ServerPlayer player)
+            SpellTimeline.run(player, 200, age -> arrow.isAlive(), arrow::discard);
+        return true;
     }
 
     @SubscribeEvent
@@ -48,11 +53,8 @@ public final class ThunderShots {
         var pos = event.getRayTraceResult().getLocation();
         STRIKES.computeIfAbsent(level, key -> new ArrayList<>())
             .add(new Strike(pos, level.getGameTime() + 5, arrow.getOwner().getUUID()));
-        for (int i = 0; i < 24; i++) {
-            double angle = i * Math.PI / 12;
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x + Math.cos(angle) * 1.5, pos.y + .2,
-                pos.z + Math.sin(angle) * 1.5, 1, 0, 0, 0, 0);
-        }
+        level.sendParticles(CastingParticles.EFFECTS.get(SpellEffect.AREA_CIRCLE_BLAST).get(),
+            pos.x, pos.y + .2, pos.z, 0, 3, .4, 0, 1);
     }
 
     @SubscribeEvent
@@ -65,6 +67,10 @@ public final class ThunderShots {
         pending.removeIf(strike -> {
             if (level.getGameTime() < strike.due())
                 return false;
+            var at = strike.at();
+            level.sendParticles(CastingParticles.EFFECTS.get(SpellEffect.LIGHTNING_CAST_IMPACT).get(),
+                at.x, at.y + 1, at.z, 1, 0, 0, 0, 0);
+            level.sendParticles(CastingParticles.LIGHTNING_SHAKE.get(), at.x, at.y, at.z, 1, 0, 0, 0, 0);
             var bolt = EntityType.LIGHTNING_BOLT.create(level);
             if (bolt != null) {
                 bolt.setPos(strike.at());

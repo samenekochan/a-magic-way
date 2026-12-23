@@ -78,12 +78,23 @@ public final class CastingParticleRenderer {
                     case MAGIC_SWIRL -> ray.y == .4F ? new Color(.65F, 1, .75F, 1) : ray.lengthSqr() > 0
                         ? new Color(.93F, .86F, .12F, .5F) : new Color(.49F, .91F, .4F, 1);
                     case AREA_CIRCLE_BLAST -> new Color(1, 1, 1, .5F);
+                    case WIND_CIRCLE_EFFECT -> {
+                        // Looking down the shaft stacks many circles over the crosshair.
+                        var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                        double side = camera.subtract(location).cross(ray.normalize()).length();
+                        float alpha = (float) (.095 + .35 * Math.min(1, side / 4));
+                        yield new Color(.76F, .93F, 1, alpha);
+                    }
                     case HEALING_LINK -> new Color(.08F, .72F, .55F, 1);
                     case POTION_EFFECT -> new Color(.43F, 1, .73F, 1);
                     default -> Color.WHITE;
                 };
                 var variables = switch (effect) {
-                    case AREA_CIRCLE_BLAST -> vector("data", new Vec3(3, .9, 0));
+                    case AREA_CIRCLE_BLAST -> vector("data", new Vec3(3, dy > 0 ? dy : .9, 0));
+                    case WIND_CIRCLE_EFFECT -> java.util.stream.Stream.of(
+                            new Variable[] { new Variable("variable.size", 5), new Variable("variable.time", 1) },
+                            vector("direction", ray))
+                        .flatMap(java.util.Arrays::stream).toArray(Variable[]::new);
                     case TENTACLE_SHADOW -> new Variable[] { new Variable("variable.duration", 5) };
                     case FIRE_LAND_CIRCLE -> new Variable[] { new Variable("variable.scale", 4) };
                     case WATER_FOUNTAIN -> vector("modifier", new Vec3(10, 2, 10));
@@ -112,6 +123,18 @@ public final class CastingParticleRenderer {
                 return null;
             });
         }
+        event.registerSpecial(CastingParticles.BLOOD_LINK.get(), (type, world, x, y, z, dx, dy, dz) -> {
+            spawn(world, CastingParticles.EFFECTS.get(SpellEffect.HEALING_LINK).getId(),
+                new Vec3(x, y, z), new Color(.58F, .08F, 0, 1), world.getGameTime(),
+                vector("ray", new Vec3(dx, dy, dz)));
+            return null;
+        });
+        event.registerSpecial(CastingParticles.TNT_RING.get(), (type, world, x, y, z, dx, dy, dz) -> {
+            spawn(world, CastingParticles.EFFECTS.get(SpellEffect.AREA_CIRCLE_BLAST).getId(),
+                new Vec3(x, y, z), new Color(1, .4F, .2F, .7F), world.getGameTime(),
+                vector("data", new Vec3(dx > 0 ? dx : 6, .3, 0)));
+            return null;
+        });
         event.registerSpecial(CastingParticles.LIGHTNING_SHAKE.get(), (type, world, x, y, z, dx, dy, dz) -> {
             DirtWallRenderer.pulse(world, new Vec3(x, y, z), 16, 10, .1F);
             return null;

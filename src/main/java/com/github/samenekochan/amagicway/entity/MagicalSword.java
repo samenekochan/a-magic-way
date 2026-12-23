@@ -21,7 +21,7 @@ public final class MagicalSword extends AbstractArrow {
     public void launch(LivingEntity caster, long recallTime) {
         setOwner(caster);
         pickup = Pickup.DISALLOWED;
-        setPos(caster.getEyePosition().add(0, -.1, 0));
+        setPos(caster.getEyePosition().add(caster.getLookAngle()));
         var view = caster.getLookAngle();
         shoot(view.x, view.y, view.z, 3, 0);
         recall = recallTime;

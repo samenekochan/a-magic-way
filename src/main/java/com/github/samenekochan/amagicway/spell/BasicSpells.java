@@ -71,6 +71,10 @@ public final class BasicSpells {
     // #anchor Spell : Blink
     public static boolean blink(ServerPlayer player) {
         double range = 12 + bonus(player, ModSpells.BLINK, "void_magic");
+        return teleportAtView(player, range, false);
+    }
+
+    static boolean teleportAtView(ServerPlayer player, double range, boolean thunder) {
         var target = atView(player, range).position();
         var destination = target.add(0.5, 1, 0.5);
         var level = player.serverLevel();
@@ -81,8 +85,26 @@ public final class BasicSpells {
             return false;
         player.stopRiding();
         player.teleportTo(destination.x, destination.y, destination.z);
-        level.sendParticles(CastingParticles.VOID_IMPACT.get(), destination.x, destination.y, destination.z,
-            1, 0, 0, 0, 0);
+        if (thunder) {
+            player.fallDistance = 0;
+            player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            player.hurtMarked = true;
+        }
+        SpellTimeline.run(player, 1, age -> {
+            level.sendParticles(CastingParticles.VOID_IMPACT.get(), destination.x, destination.y, destination.z,
+                1, 0, 0, 0, 0);
+            if (thunder) {
+                level.sendParticles(CastingParticles.THUNDER_IMPACT.get(), target.x, target.y + 1, target.z,
+                    1, 0, 0, 0, 0);
+                var platform = com.github.samenekochan.amagicway.registry.ModEntities.STEP_PLATFORM.get().create(level);
+                if (platform != null) {
+                    platform.setLifetime(25);
+                    platform.setPos(destination.subtract(0, 1, 0));
+                    level.addFreshEntity(platform);
+                }
+            }
+            return false;
+        }, () -> {});
         return true;
     }
 }

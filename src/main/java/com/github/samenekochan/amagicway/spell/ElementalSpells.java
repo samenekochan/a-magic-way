@@ -98,17 +98,24 @@ public final class ElementalSpells {
             push(target, shot.getDeltaMovement().normalize().scale(.4));
     }
 
-    // #anchor Spells : Levitate and Wind Projectile share the wind orb, not its impact.
-    static boolean windOrb(SpellCast cast) {
-        boolean burst = cast.spell == AdvancedSpell.WIND_PROJECTILE;
+    // #anchor Spells : Straight-line orbs with a two-block dead zone
+    static boolean castOrb(SpellCast cast) {
         var orb = ModEntities.MAGIC_ORB.get().create(cast.level);
         if (orb == null)
             return false;
         orb.setOwner(cast.player);
-        orb.wind(cast.power, burst);
+        double speed;
+        if (cast.spell == AdvancedSpell.EXPLOSION) {
+            orb.explosive(cast.power);
+            speed = .3 + .1 * cast.power;
+        } else {
+            boolean burst = cast.spell == AdvancedSpell.WIND_PROJECTILE;
+            orb.wind(cast.power, burst);
+            speed = burst ? .5 + .1 * cast.power : .4;
+        }
         orb.setPos(cast.player.getEyePosition().add(cast.look.scale(2))
             .subtract(0, Math.max(0, cast.player.getXRot() / 90.0), 0));
-        orb.setDeltaMovement(cast.look.scale(burst ? .5 + .1 * cast.power : .4));
+        orb.setDeltaMovement(cast.look.scale(speed));
         return cast.level.addFreshEntity(orb);
     }
 
@@ -156,11 +163,28 @@ public final class ElementalSpells {
         }
     }
 
+    public static void volley(SpellProjectile orb, Vec3 point, double radius) {
+        if (!(orb.getOwner() instanceof ServerPlayer owner) || owner.level() != orb.level())
+            return;
+        var level = owner.serverLevel();
+        for (var target : level.getEntitiesOfClass(LivingEntity.class, new AABB(point, point).inflate(radius),
+                e -> e.distanceToSqr(point) <= radius * radius && SpellCast.enemy(owner, e))) {
+            setFire(target, 4);
+            level.sendParticles(CastingParticles.FIRE_IMPACT.get(), target.getX(), target.getY(), target.getZ(),
+                1, 0, 0, 0, 0);
+        }
+    }
+
     public static void impact(SpellProjectile projectile, Vec3 pos, double power, double radiusBonus) {
         if (!(projectile.getOwner() instanceof ServerPlayer player) || player.level() != projectile.level())
             return;
         var level = player.serverLevel();
-        if (projectile.windBurst()) {
+        if (projectile.isVolley()) {
+            volley(projectile, pos, 2);
+        } else if (projectile.explosive()) {
+            level.explode(player, pos.x, pos.y, pos.z, (float) Math.min(32, .3 + .3 * power),
+                net.minecraft.world.level.Level.ExplosionInteraction.MOB);
+        } else if (projectile.windBurst()) {
             windBurst(player, pos, power);
         } else if (projectile.windOrb()) {
             lift(player, pos, power);

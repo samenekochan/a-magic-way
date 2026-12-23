@@ -58,6 +58,24 @@ public final class SpellProjectile extends ThrowableProjectile {
         return entityData.get(VARIANT) == 4;
     }
 
+    public void fireVolley() {
+        entityData.set(VARIANT, 6);
+        configure(0, 0, true);
+    }
+
+    public boolean isVolley() {
+        return entityData.get(VARIANT) == 6;
+    }
+
+    public void explosive(double power) {
+        entityData.set(VARIANT, 5);
+        configure(power, 0, true);
+    }
+
+    public boolean explosive() {
+        return entityData.get(VARIANT) == 5;
+    }
+
     public boolean thunderOrb() {
         return entityData.get(VARIANT) == 2;
     }
@@ -81,11 +99,13 @@ public final class SpellProjectile extends ThrowableProjectile {
         super.tick();
         if (isNoGravity() && (!thunderOrb() || getDeltaMovement().lengthSqr() > 0))
             setDeltaMovement(velocity);
+        if (isVolley() && !level().isClientSide && !isRemoved() && tickCount < 100)
+            ElementalSpells.volley(this, position(), 1.6);
         if (thunderOrb() && !level().isClientSide && tickCount % 10 == 0)
             com.github.samenekochan.amagicway.spell.ThunderShots.pulse(this, (float) power);
         if (level().isClientSide && getType() == ModEntities.ORB_DUMMY.get())
             level().addParticle(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0, 0);
-        if (!level().isClientSide && !isRemoved() && tickCount >= (windOrb() ? 40 : 200)) {
+        if (!level().isClientSide && !isRemoved() && tickCount >= (windOrb() ? 40 : explosive() ? 80 : isVolley() ? 100 : 200)) {
             if (armed && isNoGravity())
                 ElementalSpells.impact(this, position(), power, radiusBonus);
             discard();

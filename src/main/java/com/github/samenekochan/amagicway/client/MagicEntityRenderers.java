@@ -27,6 +27,7 @@ public final class MagicEntityRenderers {
 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.GUSTING_ARROW.get(), net.minecraft.client.renderer.entity.TippableArrowRenderer::new);
         event.registerEntityRenderer(ModEntities.MAGICAL_SWORD.get(), MagicalSwordRenderer::new);
         event.registerEntityRenderer(ModEntities.ICE_SCULPTURE.get(), IceSculptureRenderer::new);
         event.registerEntityRenderer(ModEntities.DECOY_OBELISK.get(), DecoyRenderer::new);
@@ -41,6 +42,7 @@ public final class MagicEntityRenderers {
         event.registerBlockEntityRenderer(Objects.requireNonNull(ModBlocks.FLOATING_BOOK.get()), FloatingBookRenderer::new);
         event.registerEntityRenderer(ModEntities.DIRT_WALL.get(), DirtWallRenderer::new);
         event.registerEntityRenderer(ModEntities.SOLID_ENTITY.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.STEP_PLATFORM.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.LIGHT_SOURCE.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.ORB_DUMMY.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.MAGIC_ORB.get(), OrbRenderer::new);

@@ -4,6 +4,11 @@ import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
 import static com.github.samenekochan.amagicway.spell.SpellCast.*;
 import com.github.samenekochan.amagicway.registry.ModEntities;
 import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
+import com.github.samenekochan.amagicway.AMagicWay;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -12,11 +17,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.windcharge.WindCharge;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -24,7 +26,21 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("null")
+@EventBusSubscriber(modid = AMagicWay.MODID)
 final class RangedSpells {
+    private static final String EXPLODING_TNT_MARKER = "amw:exploding_tnt";
+
+    // Only the spell's primed TNT emits a ring. Follow its actual detonation after movement or reload.
+    @SubscribeEvent
+    static void detonate(ExplosionEvent.Detonate event) {
+        if (event.getLevel() instanceof ServerLevel level
+                && event.getExplosion().getDirectSourceEntity() instanceof PrimedTnt tnt
+                && tnt.getPersistentData().getBoolean(EXPLODING_TNT_MARKER)) {
+            level.sendParticles(CastingParticles.TNT_RING.get(), tnt.getX(), tnt.getY() + .5, tnt.getZ(),
+                1, 0, 0, 0, 0);
+        }
+    }
+
     private RangedSpells() {}
 
     static boolean cast(SpellCast c) {
@@ -39,7 +55,9 @@ final class RangedSpells {
             case THUNDERING_ARROW -> { return ThunderShots.arrow(p, c.look); }
             case EXPLODING_TNT, CHAINING_TNT -> {
                 var tnt = tnt(c, start, c.look.scale(1.1), 80);
-                if (c.spell == CHAINING_TNT)
+                if (c.spell == EXPLODING_TNT)
+                    tnt.getPersistentData().putBoolean(EXPLODING_TNT_MARKER, true);
+                else
                     SpellTimeline.run(p, 75, age -> {
                         if (tnt.isRemoved())
                             return false;
@@ -49,20 +67,9 @@ final class RangedSpells {
                         return true;
                     }, () -> {});
             }
-            case MACHINE_GUN_ARROW -> {
-                return c.channel(c.scaled(30, 10), true, age -> {
-                    arrow(c, p.getEyePosition(), p.getLookAngle(), 1.4F, 5);
-                    return true;
-                });
-            }
-            case ARROW_BURST -> {
-                for (int i = 0; i < Math.min(64, c.scaled(2, 1)); i++)
-                    arrow(c, start, c.look, (float) Math.min(5, 1.3 + .15 * c.power), 6);
-            }
-            case ARROW_RAIN -> {
-                Vec3 end = c.aim(16 + 4 * c.power);
-                c.repeat(40, 2, age -> arrow(c, c.origin.lerp(end, age / 40.0).add(0, 10, 0),
-                    new Vec3(0, -1, 0), 2.9F, 3));
+            case MACHINE_GUN_ARROW, ARROW_BURST, ARROW_RAIN, HEALING_ARROW, EXPLOSIVE_ARROW,
+                    GUSTING_ARROW, SCORCHING_SHOOT, MULTIPLE_FIRE_BULLET -> {
+                return ArrowSpells.cast(c);
             }
             case METEOR_RAIN -> {
                 var center = c.aim(48);
@@ -90,9 +97,7 @@ final class RangedSpells {
                 });
             }
             case ICE_SHARD -> fan(c, start, c.look, 3, 1.8, 100);
-            case MULTIPLE_FIRE_BULLET -> fan(c, start, c.look, Math.min(32, c.scaled(3, 1)), .1 + .1 * c.power, 100);
             case ATOMIC_DESTRUCTION -> launch(c, c.aim(72).add(0, 16, 0), new Vec3(0, -.045, 0), 300);
-            case EXPLOSION -> launch(c, start, c.look.scale(.3 + .1 * c.power), 80);
             case MAGIC_LASSO -> launch(c, start, c.look.scale(.6), 40);
             case MAGNETISM -> launch(c, start, c.look.scale(.9), 30);
             case BUBBLE_RUSH -> c.repeat(90, 2, age ->
@@ -115,8 +120,7 @@ final class RangedSpells {
                 sword.launch(p, SpellTimeline.swordRecall(p));
                 return c.level.addFreshEntity(sword);
             }
-            case GRAVITY_PULL_ARROW, EXPLOSIVE_ARROW, HEALING_ARROW, GUSTING_ARROW, SCORCHING_SHOOT,
-                    RICOCHET_TRIDENT -> launch(c, start, c.look.scale(2.9), 200);
+            case GRAVITY_PULL_ARROW, RICOCHET_TRIDENT -> launch(c, start, c.look.scale(2.9), 200);
             default -> throw new IllegalStateException(c.spell.name());
         }
         return true;
@@ -156,15 +160,6 @@ final class RangedSpells {
         tnt.setFuse(fuse);
         c.level.addFreshEntity(tnt);
         return tnt;
-    }
-
-    private static void arrow(SpellCast c, Vec3 at, Vec3 direction, float speed, float spread) {
-        var arrow = new Arrow(c.level, c.player, Items.ARROW.getDefaultInstance(), null);
-        arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
-        arrow.setPos(at);
-        arrow.shoot(direction.x, direction.y, direction.z, speed, spread);
-        if (c.level.addFreshEntity(arrow))
-            SpellTimeline.run(c.player, 200, age -> arrow.isAlive(), arrow::discard);
     }
 
     private static void fan(SpellCast c, Vec3 start, Vec3 direction, int count, double speed, int duration) {
@@ -232,17 +227,13 @@ final class RangedSpells {
             var point = hit == null ? end : hit.getLocation();
             ParticleOptions trail = switch (c.spell) {
                 case ICE_BOUNCE, ICE_SHARD, ICE_BRANCH, ICICLE_BOMB -> ParticleTypes.SNOWFLAKE;
-                case MULTIPLE_FIRE_BULLET, SCORCHING_SHOOT, EXPLOSION, FIREFLIES_SOUL -> ParticleTypes.FLAME;
+                case FIREFLIES_SOUL -> ParticleTypes.FLAME;
                 case VOID_SWARM, ATOMIC_DESTRUCTION -> ParticleTypes.REVERSE_PORTAL;
                 case BUBBLE_RUSH, BUBBLE_TRAP -> ParticleTypes.BUBBLE_POP;
-                case GUSTING_ARROW -> ParticleTypes.CLOUD;
                 case TOXIC_FLOOD -> ParticleTypes.SNEEZE;
                 default -> ParticleTypes.CRIT;
             };
             c.particles(trail, point, .1, 5);
-            if (c.spell == GUSTING_ARROW)
-                for (var e : c.near(point, 7))
-                    push(e, e.position().subtract(point).normalize().scale(.6));
             if (c.spell == ICE_BRANCH && age % 2 == 0)
                 c.freeze(point, 3, c.scaled(120, 50));
             if (c.spell == TOXIC_FLOOD && age % 3 == 0)
@@ -281,11 +272,8 @@ final class RangedSpells {
                     TimedSpellEntity.enclose(c.level, e, duration, c.spell == BUBBLE_RUSH);
                 }
             }
-            case EXPLOSION, EXPLOSIVE_ARROW, ATOMIC_DESTRUCTION -> {
-                double radius = c.spell == EXPLOSION ? .3 + .3 * c.power :
-                    c.spell == EXPLOSIVE_ARROW ? c.scaled(3, .5) : 32 + c.power * 4;
-                c.level.explode(c.player, point.x, point.y, point.z, (float) Math.min(c.spell == ATOMIC_DESTRUCTION ? 64 : 32, radius),
-                    c.spell == ATOMIC_DESTRUCTION,
+            case ATOMIC_DESTRUCTION -> {
+                c.level.explode(c.player, point.x, point.y, point.z, (float) Math.min(64, 32 + c.power * 4), true,
                     Level.ExplosionInteraction.MOB);
             }
             case MAGIC_LASSO, MAGNETISM, GRAVITY_PULL_ARROW -> {
@@ -370,13 +358,7 @@ final class RangedSpells {
                 c.near(center, 5).forEach(e -> e.igniteForSeconds(7));
             });
             case TOXIC_FLOOD -> AreaSpells.poison(c, c.floor(point), 4, 600);
-            case MULTIPLE_FIRE_BULLET, SCORCHING_SHOOT -> {
-                c.particles(CastingParticles.FIRE_IMPACT.get(), point, 0, 1);
-                for (var e : c.near(point, c.spell == SCORCHING_SHOOT ? 7 : 2))
-                    e.igniteForSeconds(c.spell == SCORCHING_SHOOT ? c.scaled(2, 1) : 4);
-            }
-            case HEALING_ARROW -> c.repeat(200, 4, age -> c.heal(point, 4, .2 + .2 * c.power, false));
-            case VOID_SWARM, RICOCHET_TRIDENT, GUSTING_ARROW -> {
+            case VOID_SWARM, RICOCHET_TRIDENT -> {
                 if (direct != null)
                     c.damage(direct, c.spell == VOID_SWARM ? 2 : 8);
             }

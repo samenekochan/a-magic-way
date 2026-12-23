@@ -80,13 +80,14 @@ final class TravelSpells {
                 p.teleportTo(location.newLevel(), location.pos().x, location.pos().y, location.pos().z,
                     location.yRot(), location.xRot());
             }
-            case TELEPORT, THUNDER_STEP -> {
-                Vec3 point = c.aim(c.spell == TELEPORT ? 256 : 24 + 8 * c.power);
+            case THUNDER_STEP -> {
+                return SpellSequence.movement(c, c.scaled(200, 20));
+            }
+            case TELEPORT -> {
+                Vec3 point = c.aim(256);
                 if (!move(world, p, point.add(0, .1, 0)) && !move(world, p, point.add(0, 1, 0))
                         && !move(world, p, point.subtract(c.look)))
                     return false;
-                if (c.spell == THUNDER_STEP)
-                    c.lightning(c.origin);
                 c.particles(ParticleTypes.PORTAL, p.position(), 1, 25);
             }
             case SWAP_TELEPORTATION -> {

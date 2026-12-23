@@ -34,7 +34,6 @@ import net.minecraft.world.entity.projectile.EvokerFangs;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -88,7 +87,17 @@ final class SpellCast {
         return hit == null ? null : (LivingEntity) hit.getEntity();
     }
 
+    static boolean drainable(LivingEntity target) {
+        return !target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+            && !(target instanceof net.minecraft.world.entity.decoration.ArmorStand)
+            && !target.isInvulnerable();
+    }
+
     boolean enemy(LivingEntity target) {
+        return enemy(player, target);
+    }
+
+    static boolean enemy(ServerPlayer player, LivingEntity target) {
         return target != player && target.isAlive() && !target.isSpectator() && !player.isAlliedTo(target)
             && (!(target instanceof Player other) || !other.isCreative() && player.canHarmPlayer(other))
             && !Summons.owned(player, target);
@@ -197,8 +206,8 @@ final class SpellCast {
                     SELF_REWIND, DIMENSIONAL_STASH -> TravelSpells.cast(this);
             case ELECTROCUTE, GRAVITY_PULL_ATTACK, BURNING_SLASH, CHAIN_DAMAGE, POISONUS_ATTACK, AEGIS,
                     ALTERNATE_DAMAGE, TARGETING_SHOOT -> CombatEffects.cast(this);
-            case LEVITATE, WIND_PROJECTILE -> ElementalSpells.windOrb(this);
-            case EXPLOSION, MAGIC_LASSO, MAGNETISM, BUBBLE_RUSH, THROWING_ANCOR, CHARGED_ANCOR,
+            case LEVITATE, WIND_PROJECTILE, EXPLOSION -> ElementalSpells.castOrb(this);
+            case MAGIC_LASSO, MAGNETISM, BUBBLE_RUSH, THROWING_ANCOR, CHARGED_ANCOR,
                     ICE_BRANCH, ICE_SHARD, POSSESION, ATOMIC_DESTRUCTION, WIND_CHARGE, ICE_BOUNCE, ICICLE_BOMB,
                     FIREFLIES_SOUL, BUBBLE_TRAP, TOXIC_FLOOD, MULTIPLE_FIRE_BULLET, VOID_SWARM, ARROW_BURST,
                     CHAINING_TNT, EXPLODING_TNT, POLTERGEIST, GRAVITY_PULL_ARROW, EXPLOSIVE_ARROW,
@@ -216,6 +225,29 @@ final class SpellCast {
                     FANG_AURA, GREATER_EVOKER_FANG, BLAST_FORCE, FROSTBITE, LIGHT_BEAM, WIND_WHIRL, BLOOD_SURGE,
                     BLOOD_SLASH -> attack();
         };
+    }
+
+    private boolean drainBlood() {
+        if (player.getHealth() >= player.getMaxHealth() * .99)
+            return false;
+        boolean drained = false;
+        for (var victim : near(aim(13), 4)) {
+            if (!drainable(victim))
+                continue;
+            float before = victim.getHealth();
+            if (before <= .05F)
+                damage(victim, .05);
+            else
+                victim.setHealth(before - .05F);
+            if (victim.getHealth() >= before)
+                continue;
+            drained = true;
+            player.heal(.025F);
+            var delta = player.position().subtract(victim.position());
+            level.sendParticles(CastingParticles.BLOOD_LINK.get(), victim.getX(), victim.getY() + 1,
+                victim.getZ(), 0, delta.x, delta.y, delta.z, 1);
+        }
+        return drained;
     }
 
     // #anchor Spells : Support and sustained effects
@@ -257,25 +289,23 @@ final class SpellCast {
             case BOOK_OF_HEALING -> {
                 return HealingSpells.book(this);
             }
-            case BLOOD_DRAIN, TELEKENESIS -> {
-                boolean drain = spell == BLOOD_DRAIN;
-                var victim = target(drain ? 13 : Math.min(128, 16 + 8 * power));
+            case BLOOD_DRAIN -> {
+                return channel(scaled(150, 30), false, age -> {
+                    (drainBlood() ? SpellPose.RISE : SpellPose.NONE).sync(player, hand);
+                    return true;
+                });
+            }
+            case TELEKENESIS -> {
+                var victim = target(Math.min(128, 16 + 8 * power));
                 if (victim == null)
                     return false;
-                return channel(drain ? scaled(150, 30) : scaled(200, 20), false, age -> {
+                return channel(scaled(200, 20), false, age -> {
                     if (!enemy(victim) || victim.level() != level)
                         return false;
-                    if (drain) {
-                        float before = victim.getHealth();
-                        damage(victim, .5);
-                        player.heal(Math.max(0, before - victim.getHealth()) * .5F);
-                        particles(ParticleTypes.DAMAGE_INDICATOR, victim.getEyePosition(), .15, 1);
-                    } else {
-                        var delta = player.position().subtract(victim.position());
-                        if (delta.lengthSqr() < 2)
-                            return false;
-                        push(victim, delta.normalize().scale(.3));
-                    }
+                    var delta = player.position().subtract(victim.position());
+                    if (delta.lengthSqr() < 2)
+                        return false;
+                    push(victim, delta.normalize().scale(.3));
                     return true;
                 });
             }
@@ -398,12 +428,10 @@ final class SpellCast {
             var hit = player.pick(Math.min(range + 4, 128), 1, false);
             double distance = hit.getType() == HitResult.Type.MISS ? Math.min(range, 128)
                 : eye.distanceTo(hit.getLocation());
-            var struck = new java.util.HashSet<LivingEntity>();
             for (double i = 1; i < distance; i += slash ? 2 : 1) {
                 var center = eye.add(view.scale(i + .01));
                 for (var target : near(center, slash ? 3 : 2))
-                    if (struck.add(target))
-                        damage(target, amount);
+                    damage(target, amount);
             }
             return false;
         }, () -> {});
@@ -428,21 +456,7 @@ final class SpellCast {
                             damage(e, amount);
                 }
             }
-            case BLAST_FORCE -> {
-                SpellEffect.BLAST_FORCE_EFFECT.spawn(this, player.getEyePosition(), look.scale(32));
-                double amount = 15 + 2 * (power + BasicSpells.bonus(player, spell.definition, "void_magic"));
-                var struck = new java.util.HashSet<LivingEntity>();
-                for (double range = 3; range < 32; range += .5) {
-                    var point = player.getEyePosition().add(look.scale(range + .01));
-                    var block = BlockPos.containing(point);
-                    if (!level.isLoaded(block) || !level.getWorldBorder().isWithinBounds(block))
-                        break;
-                    level.explode(player, point.x, point.y, point.z, 2, Level.ExplosionInteraction.MOB);
-                    for (var e : near(point, 3))
-                        if (struck.add(e))
-                            damage(e, amount);
-                }
-            }
+            case BLAST_FORCE -> BlastForce.cast(this);
             case DRAGON_BREATH, FIRE_BREATH, LIGHT_BEAM -> {
                 boolean light = spell == LIGHT_BEAM;
                 boolean dragon = spell == DRAGON_BREATH;

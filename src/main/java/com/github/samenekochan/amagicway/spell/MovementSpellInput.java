@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 // #anchor Input : Movement intent only. The server owns collision, timing and velocity.
 @SuppressWarnings("null")
 public record MovementSpellInput(byte keys) implements CustomPacketPayload {
-    public static final int CLIMB = 1, JUMP = 2;
+    public static final int CLIMB = 1, JUMP = 2, STEP = 3;
     public static final byte FORWARD = 1, BACK = 2, LEFT = 4, RIGHT = 8, JUMP_DOWN = 16;
     private static final Type<MovementSpellInput> TYPE = new Type<>(
         ResourceLocation.fromNamespaceAndPath(AMagicWay.MODID, "movement_spell_input"));

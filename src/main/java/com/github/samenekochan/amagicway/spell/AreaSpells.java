@@ -178,10 +178,11 @@ final class AreaSpells {
                 case SOUL_DEVOUR -> {
                     c.particles(ParticleTypes.SOUL, center, 4, 6);
                     for (var e : c.near(center, 10)) {
-                        if (!(e instanceof Animal))
+                        if (!SpellCast.drainable(e))
                             continue;
                         c.damage(e, .2 + .2 * c.power);
-                        if (!e.isAlive()) {
+                        if (e.getHealth() < 1 && c.level.random.nextFloat() < .3F) {
+                            c.damage(e, 2);
                             var soul = ModEntities.SOUL_FRAGMENT.get().create(c.level);
                             if (soul != null) {
                                 soul.setPos(e.position());

@@ -22,6 +22,7 @@ final class SlashParticle extends TextureSheetParticle {
     private final Kind kind;
     private final Vec3 direction;
     private final float size;
+    private final Quaternionf bladeRotation;
     private float u0, u1, v0, v1;
 
     static void register(RegisterParticleProvidersEvent event) {
@@ -59,6 +60,10 @@ final class SlashParticle extends TextureSheetParticle {
         this.kind = kind;
         this.size = size;
         direction = ray.normalize();
+        // Keep the slash level relative to the launch direction, even when the camera turns.
+        bladeRotation = kind == Kind.BLADE ? new Quaternionf()
+            .rotateY((float) Math.atan2(direction.x, direction.z))
+            .rotateX((float) Math.acos(Math.clamp(direction.y, -1, 1)) - .22F) : null;
         lifetime = ticks;
         friction = 1;
         hasPhysics = kind == Kind.BLADE || kind == Kind.TRAIL;
@@ -95,42 +100,65 @@ final class SlashParticle extends TextureSheetParticle {
                 rotation.rotateY((float) Math.atan2(ray.x, ray.z) + Mth.PI / 4).rotateX(-Mth.HALF_PI);
             }
             case RING -> {
-                frame(0, (int) (progress * 8), 1, 8);
+                // The first atlas cell is empty. The normal must face the viewer on either side.
+                frame(0, 1 + (int) (progress * 7), 1, 8);
+                if (direction.dot(camera.getPosition().subtract(x, y, z)) < 0)
+                    ray.negate();
                 rotation.rotationTo(new Vector3f(0, 0, 1), ray);
                 setColor(.7F - .3F * progress, .1F * (1 - progress), .08F * (1 - progress));
                 alpha = 1 - .4F * progress;
             }
-            case BLADE, TRAIL -> {
-                var normal = camera.getPosition().subtract(x, y, z).toVector3f();
-                normal.fma(-normal.dot(ray), ray);
-                if (normal.lengthSquared() < 1e-6F)
-                    normal.set(camera.getUpVector()).cross(ray);
-                if (normal.lengthSquared() < 1e-6F)
-                    return;
-                rotation.lookAlong(normal.normalize().negate(), ray).conjugate();
-                if (kind == Kind.BLADE) {
-                    frame(0, progress > .9F ? 3 : Math.min(2, Math.round(progress * 5)), 1, 4);
-                    quadSize = .1F + Math.min(.9F, progress * 2) + progress * .15F;
-                } else {
-                    frame(0, 0, 64, 64);
-                    float t = 1 - progress;
-                    alpha = Math.max(0, t * t * (t - .33F * progress));
-                    quadSize = .3F + progress * (.51F * t * t + .18F * t * progress + progress * progress);
-                    var center = new Vector3f((float) (Mth.lerp(partial, xo, x) - camera.getPosition().x),
-                        (float) (Mth.lerp(partial, yo, y) - camera.getPosition().y),
-                        (float) (Mth.lerp(partial, zo, z) - camera.getPosition().z));
-                    for (int i = 0; i < 4; i++) {
-                        boolean left = i < 2, bottom = i == 0 || i == 3;
-                        var corner = new Vector3f(left ? -.025F * alpha : .025F * alpha,
-                            bottom ? -quadSize : quadSize, 0).rotate(rotation).add(center);
-                        buffer.addVertex(corner.x, corner.y, corner.z).setUv(left ? u1 : u0, bottom ? v1 : v0)
-                            .setColor(rCol, gCol, bCol, alpha).setLight(getLightColor(partial));
-                    }
-                    return;
-                }
+            case BLADE -> {
+                frame(0, progress > .9F ? 3 : Math.min(2, Math.round(progress * 5)), 1, 4);
+                quadSize = .1F + Math.min(.9F, progress * 2) + progress * .15F;
+                rotation.set(bladeRotation);
+                // Show the same plane from below without rotating it toward the camera.
+                if (rotation.transformPositiveZ(new Vector3f()).dot(camera.getPosition().subtract(x, y, z).toVector3f()) < 0)
+                    rotation.rotateY(Mth.PI);
+            }
+            case TRAIL -> {
+                renderSpike(buffer, camera, partial, progress);
+                return;
             }
         }
         renderRotatedQuad(buffer, camera, rotation, partial);
+    }
+
+    private void renderSpike(VertexConsumer buffer, Camera camera, float partial, float progress) {
+        frame(0, 0, 64, 64);
+        var center = new Vec3(Mth.lerp(partial, xo, x), Mth.lerp(partial, yo, y), Mth.lerp(partial, zo, z))
+            .subtract(camera.getPosition());
+        float t = 1 - progress;
+        alpha = t * t;
+        float length = .3F + progress * (.51F * t * t + .18F * t * progress + progress * progress);
+        // A flat ribbon disappears when viewed along its axis. Give the spike a solid cross section.
+        var right = direction.cross(Math.abs(direction.y) > .99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+        var up = direction.cross(right);
+        var front = center.add(direction.scale(length));
+        var back = center.subtract(direction.scale(length));
+        double radius = .085 * t;
+        var a = center.add(right.scale(radius));
+        var b = center.add(up.scale(radius));
+        var c = center.subtract(right.scale(radius));
+        var d = center.subtract(up.scale(radius));
+        int light = getLightColor(partial);
+        face(buffer, front, a, back, b, light);
+        face(buffer, front, b, back, c, light);
+        face(buffer, front, c, back, d, light);
+        face(buffer, front, d, back, a, light);
+    }
+
+    private void face(VertexConsumer buffer, Vec3 tip, Vec3 left, Vec3 tail, Vec3 right, int light) {
+        // Split the quad across the waist, so both pointed ends face outward.
+        vertex(buffer, left, u0, v0, light);
+        vertex(buffer, tail, u1, v0, light);
+        vertex(buffer, right, u1, v1, light);
+        vertex(buffer, tip, u0, v1, light);
+    }
+
+    private void vertex(VertexConsumer buffer, Vec3 point, float u, float v, int light) {
+        buffer.addVertex((float) point.x, (float) point.y, (float) point.z).setUv(u, v)
+            .setColor(rCol, gCol, bCol, alpha).setLight(light);
     }
 
     private void frame(int column, int row, int columns, int rows) {

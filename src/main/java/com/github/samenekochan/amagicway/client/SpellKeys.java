@@ -48,6 +48,8 @@ public final class SpellKeys {
         if (mode == MovementSpellInput.JUMP && jumping
                 && (lastKeys == MovementSpellInput.JUMP_DOWN || (!jumpHeld && !player.onGround())))
             keys = MovementSpellInput.JUMP_DOWN;
+        if (mode == MovementSpellInput.STEP && jumping)
+            keys = MovementSpellInput.JUMP_DOWN;
         jumpHeld = jumping;
         if (mode != 0 && keys != lastKeys)
             PacketDistributor.sendToServer(new MovementSpellInput(keys));

@@ -4,6 +4,7 @@ import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.entity.WallEntity;
 import com.github.samenekochan.amagicway.registry.ModEntities;
 import com.github.samenekochan.amagicway.spell.CastingParticles;
+import com.github.samenekochan.amagicway.spell.SpellEffect;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -45,12 +46,25 @@ public final class SpellEntityParticles {
         boolean orb = entity.getType() == ModEntities.MAGIC_ORB.get();
         boolean light = entity.getType() == ModEntities.LIGHT_SOURCE.get();
         boolean tornado = entity.getType() == ModEntities.TORNADO.get();
-        if (!orb && !light && !tornado && entity.getType() != ModEntities.DIRT_WALL.get())
+        boolean gust = entity.getType() == ModEntities.GUSTING_ARROW.get();
+        if (!gust && !orb && !light && !tornado && entity.getType() != ModEntities.DIRT_WALL.get())
             return;
         var client = Minecraft.getInstance();
         if (client.options.particles().get() == ParticleStatus.MINIMAL
             || client.gameRenderer.getMainCamera().getPosition().distanceToSqr(entity.position()) > 64 * 64)
             return;
+        if (gust) {
+            var velocity = entity.getDeltaMovement();
+            if (velocity.lengthSqr() > .0001) {
+                level.addParticle(CastingParticles.EFFECTS.get(SpellEffect.WIND_CIRCLE_EFFECT).get(),
+                    entity.getX(), entity.getY(), entity.getZ(), velocity.x, velocity.y, velocity.z);
+                // A planar ring is nearly invisible edge-on. Give it a short, camera-facing trail.
+                if (entity.tickCount % 5 == 0)
+                    level.addParticle(CastingParticles.WIND_MAGIC_EFFECT.get(),
+                        entity.getX(), entity.getY(), entity.getZ(), 0, 0, 0);
+            }
+            return;
+        }
         if (light || tornado) {
             CastingParticleRenderer.spawn(level, light ? LIGHT : IMPACT,
                 entity.position().add(0, light ? 0 : 1.5, 0), CastingParticles.Color.WHITE, level.getGameTime());

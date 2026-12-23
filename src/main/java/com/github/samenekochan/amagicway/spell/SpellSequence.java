@@ -33,6 +33,38 @@ abstract class SpellSequence {
 
     abstract boolean advance(ServerPlayer player);
 
+    private static final class Scorch extends SpellSequence {
+        final SpellCast cast;
+        final int total;
+        int remaining;
+
+        Scorch(SpellCast cast) {
+            this.cast = cast;
+            total = remaining = (int) Math.ceil(1 + .5 * cast.power);
+        }
+
+        @Override
+        boolean advance(ServerPlayer player) {
+            if (remaining <= 0 || player.level() != cast.level)
+                return false;
+            progress(player, total - remaining, total);
+            return true;
+        }
+    }
+
+    static boolean scorch(SpellCast cast) {
+        return ACTIVE.putIfAbsent(cast.player.getUUID(), new Scorch(cast)) == null;
+    }
+
+    static SpellCast consumeScorch(ServerPlayer owner) {
+        if (ACTIVE.get(owner.getUUID()) instanceof Scorch active && active.remaining > 0
+                && active.cast.player == owner && active.cast.level == owner.level()) {
+            active.remaining--;
+            return active.cast;
+        }
+        return null;
+    }
+
     private static void progress(ServerPlayer player, int elapsed, int total) {
         CastingHudSync.publish(player, CastingHudState.fromTicks(CastingHudState.Phase.SPELL_DURATION, elapsed, total, 0));
     }
@@ -92,7 +124,8 @@ abstract class SpellSequence {
                 boolean using = caster.isUsingItem() && caster.getUseItem() == stack;
                 if (requiresUse)
                     CastingService.castable(caster, using);
-                if (pose != SpellPose.NONE)
+                // Blood Drain updates its pose after checking whether this tick transferred health.
+                if (pose != SpellPose.NONE && spell != AdvancedSpell.BLOOD_DRAIN)
                     (requiresUse && !using ? SpellPose.NONE : pose).sync(caster, hand);
                 if (!requiresUse || using) {
                     if (!action.test(elapsed++))
@@ -153,7 +186,7 @@ abstract class SpellSequence {
                 var direction = player.getLookAngle();
                 var ball = new Snowball(player.level(), player);
                 ball.setPos(player.getEyePosition().add(direction));
-                ball.shoot(direction.x, direction.y, direction.z, 1.8F, 3F);
+                ball.setDeltaMovement(ArrowSpells.spread(player, direction, .05).scale(1.8));
                 if (player.level().addFreshEntity(ball))
                     shots--;
             }
@@ -253,14 +286,15 @@ abstract class SpellSequence {
         return true;
     }
 
-    // #anchor Spells : Spider Climb and Everlasting Jump
+    // #anchor Spells : Spider Climb, Everlasting Jump and Thunder Step
     static boolean movement(SpellCast cast, int duration) {
         var player = cast.player;
         if (active(player))
             return false;
         var movement = new Movement(cast, duration);
         ACTIVE.put(player.getUUID(), movement);
-        player.setData(ModAttachments.MOVEMENT_SPELL, movement.climb ? MovementSpellInput.CLIMB : MovementSpellInput.JUMP);
+        player.setData(ModAttachments.MOVEMENT_SPELL, movement.step ? MovementSpellInput.STEP
+            : movement.climb ? MovementSpellInput.CLIMB : MovementSpellInput.JUMP);
         player.displayClientMessage(Component.translatable("message.amw.cancel_storm"), true);
         return true;
     }
@@ -276,7 +310,8 @@ abstract class SpellSequence {
     private static final class Movement extends SpellSequence {
         final SpellCast cast;
         final int duration;
-        final boolean climb;
+        final boolean climb, step;
+        int nextStep;
         final int slot;
         int elapsed;
         byte keys;
@@ -286,6 +321,7 @@ abstract class SpellSequence {
             this.cast = cast;
             this.duration = duration;
             climb = cast.spell == AdvancedSpell.SPIDER_CLIMB;
+            step = cast.spell == AdvancedSpell.THUNDER_STEP;
             slot = cast.player.getInventory().selected;
         }
 
@@ -305,6 +341,17 @@ abstract class SpellSequence {
 
         @Override
         boolean advance(ServerPlayer player) {
+            if (step) {
+                if (player.level() != cast.level)
+                    return false;
+                if (elapsed >= nextStep && (jumpRequested || keys == MovementSpellInput.JUMP_DOWN)) {
+                    nextStep = elapsed + 10;
+                    BasicSpells.teleportAtView(player, 24 + 8 * cast.power, true);
+                }
+                jumpRequested = false;
+                progress(player, ++elapsed, duration);
+                return elapsed < duration;
+            }
             if (!climb && player.getInventory().selected != slot) {
                 player.getInventory().selected = slot;
                 player.connection.send(new ClientboundSetCarriedItemPacket(slot));
@@ -330,7 +377,7 @@ abstract class SpellSequence {
         @Override
         void finish() {
             cast.player.setData(ModAttachments.MOVEMENT_SPELL, 0);
-            if (!climb)
+            if (!climb && !step)
                 cast.spell.startCooldown(cast);
         }
     }

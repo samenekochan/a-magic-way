@@ -39,16 +39,21 @@ final class HealingSpells {
 
     // #anchor Area Heals : Rescan the stationary volume on every pulse.
     static boolean area(SpellCast cast) {
-        var bounds = new AABB(cast.origin, cast.origin).inflate(4);
-        var floor = cast.origin.add(0, .01, 0);
-        SpellEffect.AREA_BOX.spawn(cast, floor, new Vec3(8, 1, .25));
-        SpellEffect.AREA_BOX.spawn(cast, floor, new Vec3(.6, .5, .25));
-        SpellEffect.AREA_BOX.spawn(cast, floor, new Vec3(.35, 2.5, .5));
-        float amount = (float) (.3 * (1 + cast.power));
+        return area(cast, cast.origin);
+    }
+
+    static boolean area(SpellCast cast, Vec3 center) {
+        boolean arrow = cast.spell == AdvancedSpell.HEALING_ARROW;
+        var bounds = new AABB(center, center).inflate(arrow ? 2 : 4);
+        var floor = center.add(0, .01, 0);
+        SpellEffect.AREA_BOX.spawn(cast, floor, new Vec3(arrow ? 4 : 8, 1, .25));
+        SpellEffect.AREA_BOX.spawn(cast, floor, new Vec3(arrow ? .3 : .6, .5, .25));
+        SpellEffect.AREA_BOX.spawn(cast, floor, new Vec3(arrow ? .2 : .35, 2.5, .5));
+        float amount = (float) ((arrow ? .2 : .3) * (1 + cast.power));
         // burstCast waits four ticks before its first pulse and includes countdown zero.
         SpellTimeline.run(cast.player, 204, age -> {
             if (age % 4 == 0) {
-                SpellEffect.POTION_EFFECT.spawn(cast, cast.origin, new Vec3(5, 40, 1));
+                SpellEffect.POTION_EFFECT.spawn(cast, center, arrow ? new Vec3(2, 20, 1) : new Vec3(5, 40, 1));
                 for (var target : cast.level.getEntitiesOfClass(LivingEntity.class, bounds, HealingSpells::friendly))
                     heal(target, amount);
             }
