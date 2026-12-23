@@ -188,11 +188,11 @@ final class SpellCast {
         level.addFreshEntity(new EvokerFangs(level, at.x, at.y, at.z, player.getYRot() * .0174533F, delay, player));
     }
 
-    void freeze(Vec3 pos, double radius, int duration) {
+    void freeze(Vec3 pos, double radius) {
         var center = floor(pos);
         ElementalSpells.summon(level, ModEntities.ICE_SPIKE.get(), center, 60);
         for (var mob : near(center, radius))
-            TimedSpellEntity.freeze(mob, MagicFreeze.Source.ICICLE, power, duration, scaled(2, .5));
+            TimedSpellEntity.freeze(mob, MagicFreeze.Source.ICICLE, power, scaled(2, .5));
     }
 
     boolean execute() {
@@ -405,7 +405,7 @@ final class SpellCast {
             double nearest = Math.clamp(Math.round(along * 2), 0, 10) * .5;
             if (target.distanceToSqr(first.add(view.scale(nearest))) > 9)
                 continue;
-            TimedSpellEntity.freeze(target, MagicFreeze.Source.FROSTBITE, power, scaled(90, 90), scaled(1.1, .25));
+            TimedSpellEntity.freeze(target, MagicFreeze.Source.FROSTBITE, power, scaled(1.1, .25));
         }
         return true;
     }

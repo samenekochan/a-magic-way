@@ -235,7 +235,7 @@ final class RangedSpells {
             };
             c.particles(trail, point, .1, 5);
             if (c.spell == ICE_BRANCH && age % 2 == 0)
-                c.freeze(point, 3, c.scaled(120, 50));
+                c.freeze(point, 3);
             if (c.spell == TOXIC_FLOOD && age % 3 == 0)
                 AreaSpells.poison(c, c.floor(point), 4, 600);
             if (hit == null && block.getType() == HitResult.Type.MISS && age < lifetime) {
@@ -321,7 +321,7 @@ final class RangedSpells {
             case ICE_SHARD, ICE_BRANCH, ICE_BOUNCE -> {
                 if (c.spell == ICE_SHARD)
                     SpellCircle.ICE_SHARD.spawn(c, c.floor(point));
-                c.freeze(point, c.spell == ICE_SHARD ? 5 : 4, c.spell == ICE_SHARD ? 305 : c.scaled(60, 90));
+                c.freeze(point, c.spell == ICE_SHARD ? 5 : 4);
             }
             case ICICLE_BOMB -> {
                 for (int i = 0; i < 12; i++) {

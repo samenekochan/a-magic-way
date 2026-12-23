@@ -4,7 +4,7 @@
     "package": "com.github.samenekochan.amagicway.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": ["CastingWeaponStackMixin", "FreezeMovementMixin"],
-    "client": ["CastingCooldownMixin", "CastingItemUseMixin", "SpellMarkerMixin", "SnowflakeShakeMixin", "FreezeOverlayMixin", "FreezeTurnMixin"],
+    "client": ["CastingCooldownMixin", "CastingItemUseMixin", "SpellMarkerMixin", "SnowflakeShakeMixin", "FreezeOverlayMixin", "FreezeHeartMixin", "FreezeTurnMixin"],
     "injectors": {
         "defaultRequire": 1
     }

@@ -298,7 +298,7 @@ final class AreaSpells {
                     if (age == 19) {
                         c.particles(ParticleTypes.SNOWFLAKE, center, 1, 44);
                         c.near(center, 4).forEach(e -> c.damage(e, 10));
-                        c.freeze(center, 4, 60);
+                        c.freeze(center, 4);
                     }
                 }
                 default -> throw new IllegalStateException(c.spell.name());

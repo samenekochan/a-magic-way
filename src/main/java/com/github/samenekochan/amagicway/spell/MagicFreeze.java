@@ -12,27 +12,38 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 @EventBusSubscriber(modid = AMagicWay.MODID)
-public record MagicFreeze(long start, int duration, float peak) {
+public record MagicFreeze(long start, int duration, float peak, int shellId) {
+    // Only the server needs the entity id to reuse a shell across hits.
+    public MagicFreeze(long start, int duration, float peak) {
+        this(start, duration, peak, -1);
+    }
+
     public static final MagicFreeze NONE = new MagicFreeze(0, 0, 0);
     public static final StreamCodec<ByteBuf, MagicFreeze> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VAR_LONG, MagicFreeze::start, ByteBufCodecs.VAR_INT, MagicFreeze::duration,
         ByteBufCodecs.FLOAT, MagicFreeze::peak, MagicFreeze::new);
 
     public enum Source {
-        SNOWFLAKE(15, 3, 40), FROSTBITE(35, 5, 80), ICICLE(40, 8, 100);
+        // Base ceiling, ceiling per ice point, gain per hit (percentage points), thaw ticks.
+        SNOWFLAKE(15, 3, 10, 20), FROSTBITE(35, 5, 10, 60), ICICLE(40, 8, 35, 60);
 
-        private final int base, growth, cap;
+        private final int base, growth, gain, thawTicks;
 
-        Source(int base, int growth, int cap) {
+        Source(int base, int growth, int gain, int thawTicks) {
             this.base = base;
             this.growth = growth;
-            this.cap = cap;
+            this.gain = gain;
+            this.thawTicks = thawTicks;
         }
 
-        public MagicFreeze create(LivingEntity target, int duration, double ice) {
-            double resistance = target.getAttributeValue(ModAttributes.FREEZE_CONTROL);
-            double percent = Math.clamp(base + growth * ice, 0, cap);
-            return new MagicFreeze(target.level().getGameTime(), duration, (float) (percent * .01 * (1 - resistance * .01)));
+        public MagicFreeze accumulate(LivingEntity target, double ice, MagicFreeze previous) {
+            long now = target.level().getGameTime();
+            float current = previous.at(now, 0);
+            double factor = (1 - target.getAttributeValue(ModAttributes.FREEZE_CONTROL) * .01) * .01;
+            double ceiling = (base + growth * ice) * factor;
+            float next = (float) Math.min(ceiling, current + gain * factor);
+            // A weaker hit cannot thaw a stronger freeze or prolong it beyond its own ceiling.
+            return next > current ? new MagicFreeze(now, thawTicks, next) : previous;
         }
     }
 
@@ -44,7 +55,7 @@ public record MagicFreeze(long start, int duration, float peak) {
 
     public static float amount(LivingEntity target, float partial) {
         return target.hasData(ModAttachments.FREEZE)
-            ? target.getData(ModAttachments.FREEZE).at(target.level().getGameTime(), partial) : 0;
+            ? Math.min(1F, target.getData(ModAttachments.FREEZE).at(target.level().getGameTime(), partial)) : 0;
     }
 
     @SubscribeEvent

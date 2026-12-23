@@ -27,6 +27,8 @@ public class TimedSpellEntity extends Entity {
     private static final EntityDataAccessor<Integer> SUBJECT_ID = SynchedEntityData.defineId(TimedSpellEntity.class,
         EntityDataSerializers.INT);
     private float peak;
+    private double freezeProgress;
+    private static final int FULL_FREEZE_DAMAGE_TICKS = 10;
 
     public void follow(LivingEntity entity) {
         subject = entity.getUUID();
@@ -47,24 +49,42 @@ public class TimedSpellEntity extends Entity {
         level.addFreshEntity(bubble);
     }
 
-    // #anchor Magic freeze : Snowflake only applies the control snapshot.
-    public static void freeze(LivingEntity target, MagicFreeze.Source source, double power, int duration, float damage) {
-        if (!(target.level() instanceof ServerLevel level) || MagicFreeze.amount(target, 0) > 0)
+    // #anchor Magic freeze
+    public static void freeze(LivingEntity target, MagicFreeze.Source source, double power, float damage) {
+        if (!(target.level() instanceof ServerLevel level))
             return;
-        var state = source.create(target, duration, power);
-        if (state.peak() <= 0 || duration <= 0)
+        var previous = target.hasData(ModAttachments.FREEZE) ? target.getData(ModAttachments.FREEZE) : MagicFreeze.NONE;
+        var state = source.accumulate(target, power, previous);
+        if (state == previous)
             return;
-        if (source != MagicFreeze.Source.SNOWFLAKE) {
-            var shell = new TimedSpellEntity(ModEntities.FREEZE_EFFECT.get(), level, duration);
-            shell.setPos(target.position());
-            shell.follow(target);
-            shell.entityData.set(SUBJECT_ID, target.getId());
-            shell.damage = damage;
-            shell.peak = state.peak();
-            if (!level.addFreshEntity(shell))
-                return;
+        if (source == MagicFreeze.Source.SNOWFLAKE) {
+            // A control-only hit must not renew an active damage source.
+            if (previous.shellId() == -1)
+                target.setData(ModAttachments.FREEZE, state);
+            return;
         }
-        target.setData(ModAttachments.FREEZE, state);
+
+        if (level.getEntity(previous.shellId()) instanceof TimedSpellEntity shell
+                && shell.getType() == ModEntities.FREEZE_EFFECT.get() && target.getUUID().equals(shell.subject)) {
+            shell.entityData.set(START, state.start());
+            shell.lifetime = state.duration();
+            shell.peak = state.peak();
+            shell.damage = damage;
+            target.setData(ModAttachments.FREEZE, shell.snapshot());
+            return;
+        }
+        var shell = new TimedSpellEntity(ModEntities.FREEZE_EFFECT.get(), level, state.duration());
+        shell.setPos(target.position());
+        shell.follow(target);
+        shell.entityData.set(SUBJECT_ID, target.getId());
+        shell.damage = damage;
+        shell.peak = state.peak();
+        if (level.addFreshEntity(shell))
+            target.setData(ModAttachments.FREEZE, shell.snapshot());
+    }
+
+    private MagicFreeze snapshot() {
+        return new MagicFreeze(entityData.get(START), lifetime, peak, getId());
     }
 
     public LivingEntity frozenTarget() {
@@ -84,16 +104,21 @@ public class TimedSpellEntity extends Entity {
         } else if (getType() == ModEntities.FREEZE_EFFECT.get()) {
             if (entityData.get(SUBJECT_ID) != target.getId())
                 entityData.set(SUBJECT_ID, target.getId());
-            long start = entityData.get(START);
             if (!target.hasData(ModAttachments.FREEZE))
-                target.setData(ModAttachments.FREEZE, new MagicFreeze(start, lifetime, peak));
-            if (target.getData(ModAttachments.FREEZE).start() != start) {
+                target.setData(ModAttachments.FREEZE, snapshot());
+            if (target.getData(ModAttachments.FREEZE).shellId() != getId()) {
                 discard();
                 return;
             }
             setPos(target.position());
-            if (damage > 0 && level.getGameTime() % 40 != 0)
-                target.hurt(level.damageSources().source(MagicDefense.MAGIC_FREEZE), damage);
+            // Each tick contributes in proportion to the current freeze intensity.
+            if (damage > 0) {
+                freezeProgress += MagicFreeze.amount(target, 0);
+                if (freezeProgress >= FULL_FREEZE_DAMAGE_TICKS) {
+                    freezeProgress -= FULL_FREEZE_DAMAGE_TICKS;
+                    target.hurt(level.damageSources().source(MagicDefense.MAGIC_FREEZE), damage);
+                }
+            }
         }
     }
 
@@ -101,7 +126,7 @@ public class TimedSpellEntity extends Entity {
     public void remove(RemovalReason reason) {
         if (peak > 0 && reason.shouldDestroy() && subject != null && level() instanceof ServerLevel server
                 && server.getEntity(subject) instanceof LivingEntity target && target.hasData(ModAttachments.FREEZE)
-                && target.getData(ModAttachments.FREEZE).start() == entityData.get(START))
+                && target.getData(ModAttachments.FREEZE).shellId() == getId())
             target.removeData(ModAttachments.FREEZE);
         super.remove(reason);
     }
@@ -156,6 +181,7 @@ public class TimedSpellEntity extends Entity {
             tag.putUUID("Subject", subject);
         tag.putFloat("Damage", damage);
         tag.putFloat("FreezePeak", peak);
+        tag.putDouble("FreezeProgress", freezeProgress);
     }
 
     @Override
@@ -163,6 +189,7 @@ public class TimedSpellEntity extends Entity {
         if (tag.hasUUID("Subject"))
             subject = tag.getUUID("Subject");
         damage = tag.getFloat("Damage");
+        freezeProgress = tag.getDouble("FreezeProgress");
         peak = tag.contains("FreezePeak") ? tag.getFloat("FreezePeak") : 1;
         if (tag.getInt("Lifetime") > 0)
             lifetime = tag.getInt("Lifetime");

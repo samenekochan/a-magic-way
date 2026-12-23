@@ -206,12 +206,12 @@ public final class ElementalSpells {
             var spike = floor.getLocation();
             summon(level, ModEntities.ICE_SPIKE.get(), spike, 60);
             for (var target : targets(player, spike, 4, false)) {
-                TimedSpellEntity.freeze(target, MagicFreeze.Source.ICICLE, power, (int) (60 + power * 90), 2 + (int) (power * .5));
+                TimedSpellEntity.freeze(target, MagicFreeze.Source.ICICLE, power, 2 + (int) (power * .5));
             }
         } else if (projectile.getType() == ModEntities.ORB_DUMMY.get()) {
             for (var target : targets(player, pos, 2 + .1 * radiusBonus, false)) {
                 target.hurt(level.damageSources().indirectMagic(projectile, player), 1);
-                TimedSpellEntity.freeze(target, MagicFreeze.Source.SNOWFLAKE, power, (int) (20 + power * 20), 0);
+                TimedSpellEntity.freeze(target, MagicFreeze.Source.SNOWFLAKE, power, 0);
             }
         } else {
             level.sendParticles(CastingParticles.FIRE_IMPACT.get(), pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
