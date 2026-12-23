@@ -48,6 +48,14 @@ Data packs can adjust this behavior with two mob effect tags.
 - `amw:purifiable` adds effects from any category.
 - `amw:unpurifiable` protects effects even if they are harmful or appear in both tags.
 
+The [Purify example data pack](examples/amw-purify) works with Minecraft 1.21.1.
+Copy the entire `amw-purify` folder into your world's `datapacks` directory
+so that `datapacks/amw-purify/pack.mcmeta` exists. Run `/reload` and check
+`/datapack list enabled`. With the example enabled, Purify removes Glowing
+and Poison but leaves Levitation and Bad Omen. Bad Omen is also in AMW's
+default `purifiable` tag, so this demonstrates that protection takes priority.
+Remove the folder and run `/reload` to restore the defaults.
+
 For example, place this in `data/amw/tags/mob_effect/unpurifiable.json`
 to protect a boss curse when its mod is installed.
 
