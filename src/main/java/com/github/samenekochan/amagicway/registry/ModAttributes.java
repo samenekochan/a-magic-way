@@ -50,7 +50,7 @@ public final class ModAttributes {
     public static void addPlayerAttributes(EntityAttributeModificationEvent event) {
         for (var type : event.getTypes()) {
             event.add(type, FREEZE_CONTROL);
-            event.add(type, FREEZE_DAMAGE);
+            event.add(type, FREEZE_DAMAGE, type == EntityType.WITCH ? 50 : 0);
             event.add(type, MAGIC_RESISTANCE);
         }
         event.add(EntityType.PLAYER, SOUL_CAPACITY);

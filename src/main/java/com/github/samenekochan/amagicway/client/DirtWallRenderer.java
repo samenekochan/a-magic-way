@@ -87,7 +87,7 @@ final class DirtWallRenderer extends EntityRenderer<WallEntity> {
             shakeTick = now;
             shakeStrength = 0;
         }
-        float strength = .2F * (1 - player.distanceTo(wall) / 10) * (1 - wall.age() / 20F);
+        float strength = .05F * (1 - player.distanceTo(wall) / 10) * (1 - wall.age() / 20F);
         shakeStrength = Math.max(shakeStrength, strength);
     }
 

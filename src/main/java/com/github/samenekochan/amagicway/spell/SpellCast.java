@@ -4,10 +4,10 @@ import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
 import com.github.samenekochan.amagicway.AMagicWay;
 import com.github.samenekochan.amagicway.entity.LightOrb;
 import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
+import com.github.samenekochan.amagicway.entity.WallEntity;
 import com.github.samenekochan.amagicway.registry.ModEntities;
 import java.util.List;
 import java.util.function.IntConsumer;
-import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,8 +30,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.EvokerFangs;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -78,13 +77,8 @@ final class SpellCast {
     }
 
     LivingEntity target(double range) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 end = player.pick(range, 1, false).getLocation();
-        var hit = ProjectileUtil.getEntityHitResult(player, eye, end,
-            player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
-            entity -> entity instanceof LivingEntity living && entity.isPickable() && enemy(living),
-            eye.distanceToSqr(end));
-        return hit == null ? null : (LivingEntity) hit.getEntity();
+        var hit = BasicSpells.trace(player, range, e -> e instanceof LivingEntity living && enemy(living));
+        return hit instanceof EntityHitResult entity ? (LivingEntity) entity.getEntity() : null;
     }
 
     static boolean drainable(LivingEntity target) {
@@ -181,11 +175,6 @@ final class SpellCast {
             bolt.setPos(at);
             level.addFreshEntity(bolt);
         }
-    }
-
-    void fang(Vec3 pos, int delay) {
-        var at = floor(pos);
-        level.addFreshEntity(new EvokerFangs(level, at.x, at.y, at.z, player.getYRot() * .0174533F, delay, player));
     }
 
     void freeze(Vec3 pos, double radius) {
@@ -316,12 +305,22 @@ final class SpellCast {
                     && !(e instanceof com.github.samenekochan.amagicway.entity.IceSculpture)
                     && e.distanceToSqr(origin) <= 64 * 64), 400, true);
             case ENCHANCE_VEGETATION -> {
-                var center = BlockPos.containing(aim(16));
-                SpellCircle.ENCHANCE_VEGETATION.spawn(this, center.getBottomCenter().add(0, 1, 0));
-                for (var pos : BlockPos.betweenClosed(center.offset(-4, -2, -4), center.offset(4, 2, 4)))
-                    if (level.isLoaded(pos) && player.mayUseItemAt(pos, Direction.UP, player.getItemInHand(hand))
-                            && BoneMealItem.growCrop(Items.BONE_MEAL.getDefaultInstance(), level, pos.immutable()))
-                        level.levelEvent(1505, pos, 0);
+                SpellCircle.ENCHANCE_VEGETATION.spawn(this, origin.add(0, .065, 0));
+                var visited = new java.util.HashSet<BlockPos>();
+                for (int x = -2; x <= 2; x++) {
+                    for (int z = -2; z <= 2; z++) {
+                        if (Math.abs(x) + Math.abs(z) == 4)
+                            continue;
+                        var at = origin.add(new Vec3(x, 3, z).yRot((float) Math.toRadians(-player.getYRot())));
+                        var hit = level.clip(new ClipContext(at, at.subtract(0, 8, 0), ClipContext.Block.OUTLINE,
+                            ClipContext.Fluid.NONE, player));
+                        var pos = hit.getBlockPos();
+                        if (hit.getType() == HitResult.Type.BLOCK && visited.add(pos) && level.isLoaded(pos)
+                                && player.mayUseItemAt(pos, Direction.UP, player.getItemInHand(hand))
+                                && BoneMealItem.growCrop(Items.BONE_MEAL.getDefaultInstance(), level, pos))
+                            level.levelEvent(1505, pos, 0);
+                    }
+                }
             }
             case LEVIATHAN_AURA -> {
                 int ticks = scaled(20, 10);
@@ -370,40 +369,68 @@ final class SpellCast {
         return true;
     }
 
-    void beam(double range, double width, ParticleOptions particle, Consumer<LivingEntity> action) {
+    private void lightBeam() {
+        var hit = BasicSpells.trace(player, Math.min(256, 32 + 16 * power), e -> true);
         var eye = player.getEyePosition();
-        var end = player.pick(Math.min(128, range), 1, false).getLocation();
-        var delta = end.subtract(eye);
-        if (spell == LIGHT_BEAM)
-            SpellEffect.LIGHT_BEAM_EFFECT.spawn(this, eye, delta);
-        else {
-            int steps = Math.max(1, (int) Math.ceil(delta.length()));
-            for (int i = 1; i <= steps; i++)
-                particles(particle, eye.add(delta.scale((double) i / steps)), .1, 1);
-        }
-        for (var entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(width), this::enemy)) {
-            var point = entity.getBoundingBox().getCenter();
-            double fraction = Math.clamp(point.subtract(eye).dot(delta) / Math.max(.01, delta.lengthSqr()), 0, 1);
-            if (point.distanceTo(eye.add(delta.scale(fraction))) <= width + entity.getBbWidth() * .5)
-                action.accept(entity);
+        var end = hit.getType() == HitResult.Type.MISS ? eye.lerp(hit.getLocation(), .5) : hit.getLocation();
+        beamParticles(eye, end);
+        if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target) {
+            damage(target, 2 + power);
+            SpellEffect.LIGHT_EFFECT.spawn(this, target.getEyePosition());
         }
     }
 
+    private void beamParticles(Vec3 start, Vec3 end) {
+        // The particle definition adds one block along the ray before sampling.
+        var ray = end.subtract(start);
+        if (ray.lengthSqr() > 1)
+            SpellEffect.LIGHT_BEAM_EFFECT.spawn(this, start, ray.subtract(ray.normalize()));
+    }
+
+    private void fireBreath() {
+        var direction = player.getLookAngle();
+        for (var target : near(player.position().add(direction.scale(4)), 4)) {
+            if (WallEntity.blocksDirectHit(player, target))
+                continue;
+            target.igniteForSeconds(3);
+            damage(target, 1);
+        }
+        SpellEffect.FIRE_BREATH_EFFECT.spawn(this, player.getEyePosition(), direction.scale(2));
+    }
+
+    void ignite(LivingEntity target, int seconds) {
+        if (!target.isOnFire())
+            target.hurt(level.damageSources().onFire(), seconds / 3F);
+        target.igniteForSeconds(seconds);
+    }
+
     // #anchor Spell : Frostbite
+    private HitResult frostbitePath(Vec3 eye, Vec3 end) {
+        var block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return WallEntity.clip(level, eye, block);
+    }
+
     private boolean frostbite() {
         var view = player.getLookAngle();
         var eye = player.getEyePosition();
         var first = eye.add(view.scale(.51));
         var last = first.add(view.scale(5));
-        SpellEffect.FROSTBITE.spawn(this, eye.add(view.scale(.5)), view.scale(4));
-        SpellEffect.SPREADING_PARTICLE.spawn(this, player.position().add(0, 1.5, 0), view);
+        var path = frostbitePath(eye, eye.add(view.scale(7)));
+        // The cloud starts half a block ahead and gains up to one extra block of random travel.
+        double speed = Math.min(4, eye.distanceTo(path.getLocation()) - 1.5);
+        if (speed > 0)
+            SpellEffect.FROSTBITE.spawn(this, eye.add(view.scale(.5)), view.scale(speed));
+        if (path.getType() == HitResult.Type.MISS)
+            SpellEffect.SPREADING_PARTICLE.spawn(this, player.position().add(0, 1.5, 0), view);
         // One query for all eleven half-block samples. The source checks feet, not hitbox centers.
         for (var target : level.getEntitiesOfClass(LivingEntity.class, new AABB(first, last).inflate(3), this::enemy)) {
             if (target instanceof net.minecraft.world.entity.decoration.ArmorStand)
                 continue;
             double along = target.position().subtract(first).dot(view);
             double nearest = Math.clamp(Math.round(along * 2), 0, 10) * .5;
-            if (target.distanceToSqr(first.add(view.scale(nearest))) > 9)
+            // Check each target independently so a clear path beside a wall stays usable.
+            if (target.distanceToSqr(first.add(view.scale(nearest))) > 9
+                    || frostbitePath(eye, target.getBoundingBox().getCenter()).getType() != HitResult.Type.MISS)
                 continue;
             TimedSpellEntity.freeze(target, MagicFreeze.Source.FROSTBITE, power, scaled(1.1, .25));
         }
@@ -458,18 +485,13 @@ final class SpellCast {
             }
             case BLAST_FORCE -> BlastForce.cast(this);
             case DRAGON_BREATH, FIRE_BREATH, LIGHT_BEAM -> {
-                boolean light = spell == LIGHT_BEAM;
-                boolean dragon = spell == DRAGON_BREATH;
-                return channel(scaled(light ? 100 : 60, 20), true, age -> {
-                    beam(light ? 32 + 16 * power : 10, light ? .6 : 1.6,
-                        light ? ParticleTypes.END_ROD : dragon ? ParticleTypes.DRAGON_BREATH : ParticleTypes.FLAME, e -> {
-                            if (light)
-                                SpellEffect.LIGHT_EFFECT.spawn(this, e.getEyePosition());
-                            else
-                                e.igniteForSeconds(3);
-                            if (light || dragon)
-                                damage(e, 2 + power);
-                        });
+                return channel(scaled(spell == LIGHT_BEAM ? 100 : 60, 20), true, age -> {
+                    if (spell == LIGHT_BEAM)
+                        lightBeam();
+                    else if (spell == FIRE_BREATH)
+                        fireBreath();
+                    else
+                        RangedSpells.dragonBreath(this);
                     return true;
                 });
             }
@@ -494,7 +516,8 @@ final class SpellCast {
                     lightBurst(16, 8, .8);
                 }
                 for (var e : near(origin, radius))
-                    if (e.distanceToSqr(origin) > (radius - 1) * (radius - 1)) {
+                    if (e.distanceToSqr(origin) > (radius - 1) * (radius - 1)
+                            && WallEntity.clip(level, origin.add(0, 1, 0), e.getBoundingBox().getCenter()) == null) {
                         if (e.getType().is(EntityTypeTags.UNDEAD))
                             damage(e, 9);
                         push(e, e.position().subtract(origin).normalize().scale(1.5));
@@ -506,17 +529,8 @@ final class SpellCast {
                     return false;
                 chain(first);
             }
-            case EVOKER_FANG -> {
-                var forward = look.multiply(1, 0, 1).normalize();
-                for (int i = 1; i <= Math.min(64, scaled(12, 2)); i++)
-                    fang(origin.add(forward.scale(i)), i);
-            }
-            case GREATER_EVOKER_FANG -> {
-                var point = aim(24);
-                for (int r = 0; r <= 4; r++)
-                    for (int i = 0; i < Math.max(1, 6 * r); i++)
-                        fang(point.add(circle(i * Math.TAU / Math.max(1, 6 * r), r * 1.5)), r * 2);
-            }
+            case EVOKER_FANG -> FangSpells.line(this);
+            case GREATER_EVOKER_FANG -> FangSpells.greater(this);
             case FROSTBITE -> {
                 return SpellSequence.heldBurst(player, hand, scaled(120, 80), () -> true, this::frostbite);
             }
@@ -524,11 +538,9 @@ final class SpellCast {
                 return channel(scaled(80, 40), false, this::windWhirl);
             }
             case FANG_AURA -> {
-                return channel(720, false, age -> {
-                    if (age % 36 == 0) {
-                        for (int i = 0; i < 12; i++)
-                            fang(player.position().add(circle(i * Math.TAU / 12, 3)), i);
-                    }
+                return channel(756, false, age -> {
+                    if ((age + 1) % 36 == 0)
+                        FangSpells.aura(this);
                     return true;
                 });
             }
@@ -566,7 +578,7 @@ final class SpellCast {
         for (int i = 0; i < count; i++) {
             var end = start.add(circle(i * Math.TAU / count, range));
             var hit = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-            SpellEffect.LIGHT_BEAM_EFFECT.spawn(this, start, hit.getLocation().subtract(start));
+            beamParticles(start, WallEntity.clip(level, start, hit).getLocation());
         }
     }
 

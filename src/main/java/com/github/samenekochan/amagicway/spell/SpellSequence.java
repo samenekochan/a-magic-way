@@ -123,7 +123,7 @@ abstract class SpellSequence {
                     return false;
                 boolean using = caster.isUsingItem() && caster.getUseItem() == stack;
                 if (requiresUse)
-                    CastingService.castable(caster, using);
+                    CastingService.castable(caster, using && spell != AdvancedSpell.INVISIBLE_BRIDGE);
                 // Blood Drain updates its pose after checking whether this tick transferred health.
                 if (pose != SpellPose.NONE && spell != AdvancedSpell.BLOOD_DRAIN)
                     (requiresUse && !using ? SpellPose.NONE : pose).sync(caster, hand);
@@ -131,7 +131,8 @@ abstract class SpellSequence {
                     if (!action.test(elapsed++))
                         return false;
                 }
-                progress(caster, elapsed, total);
+                if (spell != AdvancedSpell.INVISIBLE_BRIDGE)
+                    progress(caster, elapsed, total);
                 return elapsed < total;
             }
 
@@ -293,7 +294,8 @@ abstract class SpellSequence {
             return false;
         var movement = new Movement(cast, duration);
         ACTIVE.put(player.getUUID(), movement);
-        player.setData(ModAttachments.MOVEMENT_SPELL, movement.step ? MovementSpellInput.STEP
+        player.setData(ModAttachments.MOVEMENT_SPELL, movement.trail ? MovementSpellInput.TRAIL
+            : movement.step ? MovementSpellInput.STEP
             : movement.climb ? MovementSpellInput.CLIMB : MovementSpellInput.JUMP);
         player.displayClientMessage(Component.translatable("message.amw.cancel_storm"), true);
         return true;
@@ -310,7 +312,8 @@ abstract class SpellSequence {
     private static final class Movement extends SpellSequence {
         final SpellCast cast;
         final int duration;
-        final boolean climb, step;
+        final boolean climb, step, trail;
+        boolean thrust = true;
         int nextStep;
         final int slot;
         int elapsed;
@@ -322,6 +325,7 @@ abstract class SpellSequence {
             this.duration = duration;
             climb = cast.spell == AdvancedSpell.SPIDER_CLIMB;
             step = cast.spell == AdvancedSpell.THUNDER_STEP;
+            trail = cast.spell == AdvancedSpell.BLAZING_TRAIL;
             slot = cast.player.getInventory().selected;
         }
 
@@ -341,6 +345,26 @@ abstract class SpellSequence {
 
         @Override
         boolean advance(ServerPlayer player) {
+            if (trail) {
+                if (player.level() != cast.level)
+                    return false;
+                if (jumpRequested) {
+                    thrust = !thrust;
+                    jumpRequested = false;
+                }
+                if (thrust) {
+                    SpellEffect.BLAZING_TRAIL.spawn(cast, player.position());
+                    player.setDeltaMovement(player.getLookAngle().multiply(.8, .24, .8));
+                    for (var victim : cast.near(player.position(), 3))
+                        cast.ignite(victim, cast.scaled(1, 1));
+                } else if (!player.onGround()) {
+                    player.setDeltaMovement(Vec3.ZERO);
+                }
+                player.hurtMarked = true;
+                player.fallDistance = 0;
+                progress(player, ++elapsed, duration);
+                return elapsed < duration;
+            }
             if (step) {
                 if (player.level() != cast.level)
                     return false;
@@ -377,7 +401,7 @@ abstract class SpellSequence {
         @Override
         void finish() {
             cast.player.setData(ModAttachments.MOVEMENT_SPELL, 0);
-            if (!climb && !step)
+            if (!climb && !step && !trail)
                 cast.spell.startCooldown(cast);
         }
     }

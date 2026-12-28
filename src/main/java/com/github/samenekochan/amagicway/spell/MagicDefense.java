@@ -1,6 +1,7 @@
 package com.github.samenekochan.amagicway.spell;
 
 import com.github.samenekochan.amagicway.AMagicWay;
+import com.github.samenekochan.amagicway.entity.WallEntity;
 import com.github.samenekochan.amagicway.item.MageArmorItem;
 import com.github.samenekochan.amagicway.registry.ModAttributes;
 import net.minecraft.core.Holder;
@@ -10,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -19,6 +21,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 @EventBusSubscriber(modid = AMagicWay.MODID)
 @SuppressWarnings("null")
@@ -34,11 +37,24 @@ public final class MagicDefense {
     }
 
     @SubscribeEvent
+    public static void checkMelee(AttackEntityEvent event) {
+        if (WallEntity.blocksDirectHit(event.getEntity(), event.getTarget()))
+            event.setCanceled(true);
+    }
+
+    @SubscribeEvent
     public static void defend(LivingIncomingDamageEvent event) {
         var source = event.getSource();
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
             return;
         var target = event.getEntity();
+        if ((source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO))
+                && source.getDirectEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
+                && WallEntity.blocksDirectHit(attacker, target)) {
+            event.setCanceled(true);
+            return;
+        }
         boolean freeze = source.is(FREEZE);
         double factor = freeze ? 1 - target.getAttributeValue(ModAttributes.FREEZE_DAMAGE) * .01
             : 1 - MagicFreeze.amount(target, 0) * .5;
@@ -59,12 +75,25 @@ public final class MagicDefense {
         if (armor instanceof MageArmorItem mage) {
             boolean battle = mage.clothLayer() == 1;
             points = switch (armor.getEquipmentSlot()) {
-                case HEAD, FEET -> battle ? 8 : 10;
-                case CHEST -> battle ? 16 : 20;
-                case LEGS -> battle ? 12 : 15;
+                case HEAD, FEET -> battle ? 11 : 10;
+                case CHEST -> battle ? 22 : 20;
+                case LEGS -> battle ? 16 : 15;
                 default -> 0;
             };
-            add(event, slot, ModAttributes.MAGIC_RESISTANCE, "magic", battle ? 3 : 5);
+            int magic = switch (armor.getEquipmentSlot()) {
+                case HEAD, FEET -> battle ? 17 : 15;
+                case CHEST -> battle ? 28 : 25;
+                case LEGS -> battle ? 23 : 20;
+                default -> 0;
+            };
+            add(event, slot, ModAttributes.MAGIC_RESISTANCE, "magic", magic);
+            int control = switch (armor.getEquipmentSlot()) {
+                case HEAD, FEET -> battle ? 7 : 4;
+                case CHEST -> battle ? 12 : 7;
+                case LEGS -> battle ? 9 : 5;
+                default -> 0;
+            };
+            add(event, slot, ModAttributes.FREEZE_CONTROL, "freeze_control", control);
         } else if (armor.getMaterial().equals(ArmorMaterials.LEATHER)) {
             points = switch (armor.getEquipmentSlot()) {
                 case HEAD, FEET -> 5;

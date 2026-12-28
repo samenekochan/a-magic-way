@@ -84,7 +84,7 @@ public enum AdvancedSpell {
     WATER_PUDDING(1, 8, 16, "create", "transmutation water", "water_magic"),
     TOXIC_FLOOD(2, 18, 26, "curse", "transmutation destruction dark water", "water_magic"),
     TOXIC_STEP(1, 15, 30, "curse", "transmutation destruction dark water", "water_magic"),
-    BLOOD_POOL(2, 28, 48, "create", "transmutation dark water", "dark_magic", 500, 0, 0),
+    BLOOD_POOL(2, 28, 48, "create", "transmutation dark water", "dark_magic", 1000, -50, 500),
     TENTACLE_AREA(2, 28, 36, "curse", "transmutation dark", "dark_magic"),
     TENTACLE(1, 13, 26, "curse", "transmutation dark", "dark_magic"),
     LEVIATHAN_AURA(1, 40, 20, "create", "transmutation water", "water_magic"),
@@ -173,7 +173,7 @@ public enum AdvancedSpell {
         if (!cast.execute())
             return false;
         if (this != ELECTROCUTE && this != GRAVITY_PULL_ATTACK && this != CHAIN_DAMAGE && this != EVERLASTING_JUMP
-                && this != PROVOKE)
+                && this != PROVOKE && this != INVISIBLE_BRIDGE)
             startCooldown(cast);
         return true;
     }

@@ -61,8 +61,19 @@ public final class CastingParticleRenderer {
         CircleParticle.register(event);
         CastingParticles.EFFECTS.forEach((effect, type) -> event.registerSpecial(type.get(),
             (particle, world, x, y, z, dx, dy, dz) -> {
+                if (effect == SpellEffect.DRAGON_BREATH_TRAIL) {
+                    breathParticle(x, y, z, .005, 6, .45F);
+                    return null;
+                }
+                if (effect == SpellEffect.DRAGON_BREATH_CLOUD)
+                    return new DragonBreathCloud(world, x, y, z);
                 var location = new Vec3(x, y, z);
                 var ray = new Vec3(dx, dy, dz);
+                if (effect == SpellEffect.BRIDGE_BOX || effect == SpellEffect.LAVA_BOX
+                        || effect == SpellEffect.WALL_BOX || effect == SpellEffect.UNDEAD_BOX) {
+                    spellBoxes(world, effect, location.add(0, .01, 0), dy);
+                    return null;
+                }
                 if (effect == SpellEffect.BURNING_ZONE) {
                     var face = CastingParticles.EFFECTS.get(SpellEffect.AREA_BOX).getId();
                     spawnBox(world, face, location, new Vec3(4, 2, 15), new Color(.51F, .08F, .26F, .85F));
@@ -75,9 +86,13 @@ public final class CastingParticleRenderer {
                     return null;
                 }
                 var tint = switch (effect) {
-                    case MAGIC_SWIRL -> ray.y == .4F ? new Color(.65F, 1, .75F, 1) : ray.lengthSqr() > 0
+                    case CAST_INLINE_GUIDE -> new Color(.05F, .51F, 1, 1);
+                    case FLOOR_SMOKE -> dy >= 0 ? new Color(.4F, .84F, .45F, 1) : new Color(.7F, .083F, .05F, 1);
+                    case MAGIC_SWIRL -> dx == 5 && dy == .4F ? new Color(.71F, .29F, .05F, 1)
+                        : ray.y == .4F ? new Color(.65F, 1, .75F, 1) : ray.lengthSqr() > 0
                         ? new Color(.93F, .86F, .12F, .5F) : new Color(.49F, .91F, .4F, 1);
-                    case AREA_CIRCLE_BLAST -> new Color(1, 1, 1, .5F);
+                    case AREA_CIRCLE_BLAST -> dz > 0 ? new Color(.9F, .86F, 1, .5F)
+                        : dz < 0 ? new Color(.71F, .29F, .05F, .5F) : new Color(1, 1, 1, .5F);
                     case WIND_CIRCLE_EFFECT -> {
                         // Looking down the shaft stacks many circles over the crosshair.
                         var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
@@ -90,7 +105,9 @@ public final class CastingParticleRenderer {
                     default -> Color.WHITE;
                 };
                 var variables = switch (effect) {
-                    case AREA_CIRCLE_BLAST -> vector("data", new Vec3(3, dy > 0 ? dy : .9, 0));
+                    case CAST_INLINE_GUIDE -> vector("ray", ray);
+                    case FLOOR_SMOKE -> vector("modifier", new Vec3(dx, Math.abs(dy), dz));
+                    case AREA_CIRCLE_BLAST -> vector("data", new Vec3(dz != 0 ? dx : 3, dy > 0 ? dy : .9, 0));
                     case WIND_CIRCLE_EFFECT -> java.util.stream.Stream.of(
                             new Variable[] { new Variable("variable.size", 5), new Variable("variable.time", 1) },
                             vector("direction", ray))
@@ -108,7 +125,7 @@ public final class CastingParticleRenderer {
                         .flatMap(java.util.Arrays::stream).toArray(Variable[]::new);
                     case ENTANGLED -> vector("range_and_density", ray);
                     case POTION_EFFECT -> vector("size_density_and_duration", ray);
-                    case FROSTBITE, BLAST_FORCE_EFFECT, LIGHT_BEAM_EFFECT -> direction(ray);
+                    case FIRE_BREATH_EFFECT, FROSTBITE, BLAST_FORCE_EFFECT, LIGHT_BEAM_EFFECT -> direction(ray);
                     default -> new Variable[0];
                 };
                 spawn(world, type.getId(), location, tint, world.getGameTime(), variables);
@@ -219,6 +236,34 @@ public final class CastingParticleRenderer {
     }
 
     // #anchor Area box : A floor and four vertical faces from one server cue
+    private static void spellBoxes(ClientLevel world, SpellEffect effect, Vec3 at, double seconds) {
+        var face = CastingParticles.EFFECTS.get(SpellEffect.AREA_BOX).getId();
+        switch (effect) {
+            case BRIDGE_BOX -> spawnBox(world, face, at, new Vec3(1.5, .75, seconds), new Color(.5F, .6F, .8F, .065F));
+            case WALL_BOX -> {
+                var fire = new Color(.76F, .31F, .08F, .4F);
+                spawnBox(world, face, at, new Vec3(.525, 1.5, seconds), fire);
+                spawnBox(world, face, at, new Vec3(.5, 3, seconds), fire);
+                spawnBox(world, face, at, new Vec3(.45, .5, seconds), new Color(1, .9F, .8F, .4F));
+            }
+            case LAVA_BOX -> {
+                var fire = new Color(.97F, .68F, .19F, .3F);
+                spawnBox(world, face, at, new Vec3(.25, 4, seconds), new Color(.97F, .98F, .89F, .55F));
+                spawnBox(world, face, at, new Vec3(.5, 2.5, seconds), fire);
+                spawnBox(world, face, at, new Vec3(1, 2, seconds), new Color(.97F, .88F, .19F, .3F));
+                spawnBox(world, face, at, new Vec3(2, 1.5, seconds), fire);
+                spawnBox(world, face, at, new Vec3(3, 1, seconds), new Color(.97F, .38F, .01F, .3F));
+            }
+            case UNDEAD_BOX -> {
+                float[] alpha = {.5F, .4F, .2F, .1F};
+                for (int i = 0; i < alpha.length; i++)
+                    spawnBox(world, face, at, new Vec3(.5 - .05 * i, 2 - .5 * i, .5 + .1 * i),
+                        new Color(.8F, .96F, 1, alpha[i]));
+            }
+            default -> throw new IllegalArgumentException(effect.name());
+        }
+    }
+
     private static void spawnBox(ClientLevel world, ResourceLocation face, Vec3 location, Vec3 data) {
         boolean healing = data.x > 0;
         double half = healing ? data.x / 2 : .375;
@@ -241,6 +286,40 @@ public final class CastingParticleRenderer {
         String key = "variable." + name + ".";
         return new Variable[] { new Variable(key + "x", (float) value.x), new Variable(key + "y", (float) value.y),
             new Variable(key + "z", (float) value.z) };
+    }
+
+    private static void breathParticle(double x, double y, double z, double rise, int lifetime, float size) {
+        var particle = Minecraft.getInstance().particleEngine.createParticle(
+            net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, x, y, z, 0, rise, 0);
+        if (particle != null) {
+            particle.setLifetime(lifetime);
+            particle.scale(size);
+        }
+    }
+
+    // One local emitter per impact. The server handles damage separately.
+    private static final class DragonBreathCloud extends net.minecraft.client.particle.NoRenderParticle {
+        DragonBreathCloud(ClientLevel world, double x, double y, double z) {
+            super(world, x, y, z);
+            lifetime = 20;
+        }
+
+        @Override
+        public void tick() {
+            if (age >= lifetime) {
+                remove();
+                return;
+            }
+            double radius = 5 * Math.sqrt(++age / (double) lifetime);
+            // Stochastic rounding keeps overlapping clouds from pulsing together.
+            int count = (int) (5 * .45 + random.nextDouble());
+            for (int i = 0; i < count; i++) {
+                double angle = random.nextDouble() * Math.TAU;
+                double distance = radius * Math.sqrt(random.nextDouble());
+                breathParticle(x + Math.cos(angle) * distance, y, z + Math.sin(angle) * distance,
+                    .01 + random.nextDouble() * .025, 12 + random.nextInt(8), .85F);
+            }
+        }
     }
 
     private static Variable[] direction(Vec3 ray) {

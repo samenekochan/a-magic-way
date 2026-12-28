@@ -42,6 +42,7 @@ public final class MagicEntityRenderers {
         event.registerBlockEntityRenderer(Objects.requireNonNull(ModBlocks.FLOATING_BOOK.get()), FloatingBookRenderer::new);
         event.registerEntityRenderer(ModEntities.DIRT_WALL.get(), DirtWallRenderer::new);
         event.registerEntityRenderer(ModEntities.SOLID_ENTITY.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.BRIDGE_TILE.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.STEP_PLATFORM.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.LIGHT_SOURCE.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.ORB_DUMMY.get(), NoopRenderer::new);

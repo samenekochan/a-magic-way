@@ -147,7 +147,10 @@ final class TravelSpells {
                     return !history.isEmpty();
                 });
             }
-            case FLIGHT, BLAZING_TRAIL, DEVINE_ASCENSION -> {
+            case BLAZING_TRAIL -> {
+                return SpellSequence.movement(c, c.scaled(400, 40));
+            }
+            case FLIGHT, DEVINE_ASCENSION -> {
                 if (FLYING.containsKey(p))
                     return false;
                 var flight = p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
@@ -161,12 +164,8 @@ final class TravelSpells {
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
                 int life = c.spell == DEVINE_ASCENSION ? c.scaled(100, 70) :
-                    c.scaled(c.spell == FLIGHT ? 300 : 400, 40);
+                    c.scaled(300, 40);
                 SpellTimeline.run(p, life, age -> {
-                    if (c.spell == BLAZING_TRAIL && age % 4 == 0) {
-                        SpellEffect.BLAZING_TRAIL.spawn(c, p.position());
-                        c.near(p.position(), 3).forEach(e -> e.igniteForSeconds(c.scaled(1, 1)));
-                    }
                     if (c.spell == DEVINE_ASCENSION && p.isUsingItem()) {
                         var direction = p.getLookAngle();
                         for (int distance = 1; distance <= 5; distance++)
@@ -192,10 +191,8 @@ final class TravelSpells {
                 });
             }
             case INVISIBLE_BRIDGE -> {
-                var end = c.aim(32);
-                int steps = Math.max(1, (int) Math.ceil(end.distanceTo(c.origin) * 1.5));
-                for (int i = 0; i <= steps; i++)
-                    platform(c, c.origin.lerp(end, (double) i / steps), c.scaled(880, 80));
+                var bridge = new Bridge(c);
+                return SpellSequence.channel(p, c.hand, c.spell, 72000, true, bridge::preview, bridge::place);
             }
             case SPIDER_CLIMB, EVERLASTING_JUMP -> {
                 return SpellSequence.movement(c, c.spell == SPIDER_CLIMB ? c.scaled(250, 20) : c.scaled(100, 80));
@@ -210,6 +207,70 @@ final class TravelSpells {
             default -> throw new IllegalStateException(c.spell.name());
         }
         return true;
+    }
+
+    // #anchor Invisible Bridge : Anchor on use, build only on release.
+    private static final class Bridge {
+        private final SpellCast cast;
+        private Vec3 start;
+        private Vec3 line = Vec3.ZERO;
+
+        Bridge(SpellCast cast) {
+            this.cast = cast;
+        }
+
+        private Vec3 cursor() {
+            var player = cast.player;
+            double range = 32 * Math.sqrt(2);
+            var target = BasicSpells.atView(player, range);
+            if (target.entity() != null)
+                return target.position();
+            var block = player.pick(range, 1, false);
+            return block.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                ? player.getEyePosition().add(player.getLookAngle().scale(32)) : block.getLocation();
+        }
+
+        boolean preview(int age) {
+            if (cast.player.level() != cast.level)
+                return false;
+            var point = cursor();
+            if (start == null)
+                start = point;
+            line = point.subtract(start);
+            if (line.lengthSqr() > 1024)
+                line = line.normalize().scale(32);
+            if (line.lengthSqr() > .01)
+                SpellEffect.CAST_INLINE_GUIDE.spawn(cast, start, line);
+            return true;
+        }
+
+        void place() {
+            if (start == null || cast.player.level() != cast.level || cast.player.isShiftKeyDown())
+                return;
+            int steps = Math.min(32, (int) (line.length() + .01));
+            int life = cast.scaled(880, 80);
+            var direction = line.normalize();
+            boolean placed = false;
+            for (int i = 0; i < steps; i++) {
+                var point = start.add(direction.scale(i));
+                var tile = ModEntities.BRIDGE_TILE.get().create(cast.level);
+                if (tile == null)
+                    break;
+                // One 3x3 collider replaces the nine adjacent half-height cells.
+                tile.setPos(point);
+                var box = tile.getBoundingBox();
+                if (!cast.level.hasChunksAt(BlockPos.containing(box.minX, box.minY, box.minZ),
+                        BlockPos.containing(box.maxX, box.maxY, box.maxZ)) || !cast.level.getWorldBorder().isWithinBounds(box))
+                    break;
+                tile.setLifetime(life);
+                if (cast.level.addFreshEntity(tile)) {
+                    placed = true;
+                    SpellEffect.BRIDGE_BOX.spawn(cast, point, new Vec3(0, life / 20d, 0));
+                }
+            }
+            if (placed)
+                cast.spell.startCooldown(cast);
+        }
     }
 
     private static void platform(SpellCast c, Vec3 at, int life) {

@@ -12,6 +12,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("null")
@@ -37,16 +38,27 @@ public final class BasicSpells {
     record Target(Vec3 position, float yaw, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity entity) {
     }
 
-    static Target atView(ServerPlayer player, double range) {
+    static HitResult trace(ServerPlayer player, double range, java.util.function.Predicate<net.minecraft.world.entity.Entity> filter) {
         var origin = player.getEyePosition();
-        var ray = player.getLookAngle().scale(range);
-        var block = player.pick(range, 1, false);
-        double limit = origin.distanceToSqr(block.getLocation());
-        var hit = ProjectileUtil.getEntityHitResult(player, origin, origin.add(ray),
-            player.getBoundingBox().expandTowards(ray).inflate(1), e -> !e.isSpectator() && e.isPickable(), limit);
-        if (hit != null)
+        var aim = origin.add(player.getLookAngle().scale(range));
+        var face = player.level().clip(new ClipContext(origin, aim, ClipContext.Block.OUTLINE,
+            ClipContext.Fluid.NONE, player));
+        var block = WallEntity.clip(player.level(), origin, face);
+        var end = block.getLocation();
+        if (origin.distanceToSqr(end) < 1.0E-10)
+            return block;
+        var hit = ProjectileUtil.getEntityHitResult(player, origin, end,
+            player.getBoundingBox().expandTowards(end.subtract(origin)).inflate(1),
+            e -> !(e instanceof WallEntity) && !e.isSpectator() && e.isPickable() && filter.test(e),
+            origin.distanceToSqr(end));
+        return hit == null ? block : hit;
+    }
+
+    static Target atView(ServerPlayer player, double range) {
+        var block = trace(player, range, e -> true);
+        if (block instanceof EntityHitResult hit)
             return new Target(hit.getEntity().position(), hit.getEntity().getYRot(), hit.getEntity());
-        var point = block.getType() == HitResult.Type.MISS ? origin.add(ray.scale(.5)) : block.getLocation();
+        var point = block.getType() == HitResult.Type.MISS ? player.getEyePosition().lerp(block.getLocation(), .5) : block.getLocation();
         return new Target(point, player.getYRot(), null);
     }
 

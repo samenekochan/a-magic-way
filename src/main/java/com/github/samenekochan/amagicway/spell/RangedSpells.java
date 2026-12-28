@@ -4,6 +4,7 @@ import static com.github.samenekochan.amagicway.spell.AdvancedSpell.*;
 import static com.github.samenekochan.amagicway.spell.SpellCast.*;
 import com.github.samenekochan.amagicway.registry.ModEntities;
 import com.github.samenekochan.amagicway.entity.TimedSpellEntity;
+import com.github.samenekochan.amagicway.entity.WallEntity;
 import com.github.samenekochan.amagicway.AMagicWay;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -110,7 +111,7 @@ final class RangedSpells {
             case ICICLE_BOMB -> launch(c, start, c.look.scale(1.8), 100);
             case FIREFLIES_SOUL -> launch(c, start, c.look.scale(.15), 100);
             case BUBBLE_TRAP -> launch(c, start, c.look.scale(.6 + .1 * c.power), 200);
-            case TOXIC_FLOOD -> launch(c, start, c.look.scale(.75), 30);
+            case TOXIC_FLOOD -> launch(c, start.add(c.look).subtract(0, Math.max(0, p.getXRot() / 90), 0), c.look.scale(.75), 30);
             case POLTERGEIST -> launch(c, start, c.look.scale(.9), 40);
             case ARMADILLO_SPINNER -> launch(c, start, c.look, 200);
             case MAGICAL_SWORD -> {
@@ -167,6 +168,24 @@ final class RangedSpells {
             launch(c, start, direction.yRot((i - (count - 1) / 2F) * .15F).scale(speed), duration);
     }
 
+    static void dragonBreath(SpellCast c) {
+        var direction = ArrowSpells.spread(c.player, c.player.getLookAngle(), .1);
+        launch(c, c.player.getEyePosition(), direction.scale(1.4), 200);
+    }
+
+    private static void lingeringBreath(SpellCast c, Vec3 point) {
+        var center = point.add(0, 1.5, 0);
+        var bounds = new AABB(center, center).inflate(2.5, 1.5, 2.5);
+        double damage = 1 + .1 * (c.power + BasicSpells.bonus(c.player, c.spell.definition, "nature_magic"));
+        SpellEffect.DRAGON_BREATH_CLOUD.spawn(c, point.add(0, .1, 0));
+        SpellTimeline.run(c.player, 66, age -> {
+            if (age % 6 == 0)
+                for (var victim : c.level.getEntitiesOfClass(LivingEntity.class, bounds, c::enemy))
+                    c.damage(victim, damage);
+            return true;
+        }, () -> {});
+    }
+
     private static void launch(SpellCast c, Vec3 start, Vec3 velocity, int lifetime) {
         var flight = new Flight(c, start, velocity, lifetime);
         var type = switch (c.spell) {
@@ -209,7 +228,7 @@ final class RangedSpells {
             this.pos = pos;
             this.velocity = velocity;
             this.lifetime = lifetime;
-            guide = CombatEffects.guidance(c.player);
+            guide = c.spell == DRAGON_BREATH || c.spell == TOXIC_FLOOD ? null : CombatEffects.guidance(c.player);
         }
 
         boolean tick(int age) {
@@ -219,25 +238,37 @@ final class RangedSpells {
                 velocity = guide.steer(pos, velocity);
             Vec3 next = pos.add(velocity);
             var block = c.level.clip(new ClipContext(pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c.player));
+            block = WallEntity.clip(c.level, pos, block);
             var end = block.getLocation();
             var hit = ProjectileUtil.getEntityHitResult(c.player, pos, end, new AABB(pos, end).inflate(1),
                 e -> e instanceof LivingEntity living && e.isPickable() && !hits.contains(e.getId()) && c.enemy(living),
                 end.distanceToSqr(pos));
             var direct = hit == null ? null : (LivingEntity) hit.getEntity();
             var point = hit == null ? end : hit.getLocation();
+            if (c.spell == DRAGON_BREATH || c.spell == TOXIC_FLOOD) {
+                boolean collided = direct != null || block.getType() != HitResult.Type.MISS;
+                if (c.spell == DRAGON_BREATH) {
+                    if (age <= 21)
+                        SpellEffect.DRAGON_BREATH_TRAIL.spawn(c, pos.lerp(point, .5));
+                    if (collided)
+                        lingeringBreath(c, point);
+                    velocity = velocity.scale(.8).subtract(0, .1, 0);
+                } else if (age % 3 == 0) {
+                    AreaSpells.poison(c, c.floor(point), 4, 600);
+                }
+                pos = next;
+                return !collided && age < lifetime;
+            }
             ParticleOptions trail = switch (c.spell) {
                 case ICE_BOUNCE, ICE_SHARD, ICE_BRANCH, ICICLE_BOMB -> ParticleTypes.SNOWFLAKE;
                 case FIREFLIES_SOUL -> ParticleTypes.FLAME;
                 case VOID_SWARM, ATOMIC_DESTRUCTION -> ParticleTypes.REVERSE_PORTAL;
                 case BUBBLE_RUSH, BUBBLE_TRAP -> ParticleTypes.BUBBLE_POP;
-                case TOXIC_FLOOD -> ParticleTypes.SNEEZE;
                 default -> ParticleTypes.CRIT;
             };
             c.particles(trail, point, .1, 5);
             if (c.spell == ICE_BRANCH && age % 2 == 0)
                 c.freeze(point, 3);
-            if (c.spell == TOXIC_FLOOD && age % 3 == 0)
-                AreaSpells.poison(c, c.floor(point), 4, 600);
             if (hit == null && block.getType() == HitResult.Type.MISS && age < lifetime) {
                 pos = next;
                 return true;
@@ -357,7 +388,6 @@ final class RangedSpells {
                 c.particles(ParticleTypes.FLAME, center, .8, 12);
                 c.near(center, 5).forEach(e -> e.igniteForSeconds(7));
             });
-            case TOXIC_FLOOD -> AreaSpells.poison(c, c.floor(point), 4, 600);
             case VOID_SWARM, RICOCHET_TRIDENT -> {
                 if (direct != null)
                     c.damage(direct, c.spell == VOID_SWARM ? 2 : 8);

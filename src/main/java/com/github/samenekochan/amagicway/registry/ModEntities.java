@@ -83,6 +83,12 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<WallEntity>> STEP_PLATFORM =
         wall("step_platform", true, 1);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<WallEntity>> BRIDGE_TILE =
+        ENTITIES.register("bridge_tile", () -> EntityType.Builder.<WallEntity>of(
+            (type, level) -> new WallEntity(type, level, true), MobCategory.MISC)
+            .sized(3, .5F).fireImmune().clientTrackingRange(8)
+            .build(AMagicWay.MODID + ":bridge_tile"));
+
     private static DeferredHolder<EntityType<?>, EntityType<WallEntity>> wall(String id, boolean solid) {
         return wall(id, solid, solid ? 3 : .01F);
     }

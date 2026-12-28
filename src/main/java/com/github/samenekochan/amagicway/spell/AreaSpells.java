@@ -22,7 +22,9 @@ final class AreaSpells {
             return HealingSpells.burning(c);
         var center = switch (c.spell) {
             case SOUL_DEVOUR, TURN_UNDEAD, ABSOLUTE_AREA, FIRE_OBELISK_AREA, DEVINE_JUDGEMENT,
-                AREA_HEALS, TOXIC_STEP, SCORCH -> c.origin;
+                AREA_HEALS, TOXIC_STEP -> c.origin;
+            case SCORCH -> c.aim(96);
+            case SCORCHING_ASH, BLOOD_POOL -> c.aim(32);
             case MAGIC_SHIELD -> c.origin.add(c.look.multiply(1, 0, 1).normalize().scale(2));
             case WATER_FOUNTAIN, BURNING_WALL -> c.floor(c.aim(16));
             case CUMULONIMBUS -> c.floor(c.aim(128));
@@ -42,9 +44,34 @@ final class AreaSpells {
                 for (int i = 0; i < 4; i++)
                     new Zone(c, c.floor(center.add(circle(i * Math.PI / 2, 4)))).start();
             }
+            case SCORCH -> {
+                SpellEffect.AREA_CIRCLE_BLAST.spawn(c, center.add(0, .2, 0), new Vec3(1 + c.power * .5, .5, -1));
+                return c.channel(10, false, age -> {
+                    if (age == 4)
+                        c.near(center, 4 + .25 * c.power).forEach(e -> c.ignite(e, c.scaled(3, 2)));
+                    if (age == 9)
+                        SpellEffect.MAGIC_SWIRL.spawn(c, center.add(0, 1, 0), new Vec3(5, .4, 0));
+                    return true;
+                });
+            }
+            case SCORCHING_ASH -> {
+                double combined = c.power + BasicSpells.bonus(c.player, c.spell.definition, "wind_magic");
+                int damage = (int) (.4 + .2 * combined);
+                for (var target : c.near(center, 3 + .35 * combined)) {
+                    SpellEffect.SMOKE_ASH.spawn(c, target.position());
+                    SpellTimeline.run(c.player, 24, age -> {
+                        if (!target.isAlive() || target.level() != c.level)
+                            return false;
+                        if (age % 4 == 0)
+                            c.damage(target, damage);
+                        return true;
+                    }, () -> {});
+                }
+            }
+            case BLOOD_POOL -> BloodPool.start(c, center);
             case TOXIC_STEP -> {
-                return c.channel(c.scaled(300, 20), false, age -> {
-                    if (age % 4 == 0)
+                return SpellSequence.heldBurst(c.player, c.hand, c.scaled(300, 20), () -> true, () -> {
+                    if (c.player.onGround() && c.player.getKnownMovement().lengthSqr() >= .01)
                         poison(c, c.player.position(), 2, 100);
                     return true;
                 });
@@ -52,14 +79,12 @@ final class AreaSpells {
             case BURNING_WALL -> {
                 return c.channel(c.scaled(10, 5), true, age -> {
                     var point = c.floor(c.aim(16));
-                    c.repeat(c.scaled(200, 40), 2, t -> {
-                        c.particles(ParticleTypes.FLAME, point.add(0, 1, 0), .7, 9);
-                        for (var e : c.near(point, 2))
-                            e.igniteForSeconds(c.scaled(2, 1));
-                    });
+                    if (c.level.isLoaded(BlockPos.containing(point)))
+                        fireZone(c, point, true);
                     return true;
                 });
             }
+            case LAVA_LAND -> fireZone(c, center, false);
             case SHEPHERD -> {
                 return c.channel(800, false, age -> {
                     if (age % 4 == 0) {
@@ -76,18 +101,59 @@ final class AreaSpells {
         return true;
     }
 
+    // #anchor Fire zones : Hit volumes are independent of the decorative layers.
+    private static void fireZone(SpellCast c, Vec3 point, boolean wall) {
+        int life = wall ? c.scaled(200, 40) : c.scaled(150, 10);
+        int interval = wall ? 2 : 4;
+        double half = wall ? .5 : 3;
+        var box = new AABB(point, point.add(0, wall ? 4 : 6, 0)).inflate(half, 0, half);
+        var effect = wall ? SpellEffect.WALL_BOX : SpellEffect.LAVA_BOX;
+        effect.spawn(c, point, new Vec3(0, life / 20d, 0));
+        SpellTimeline.run(c.player, life + interval, age -> {
+            if (age % interval != 0 || !c.level.isLoaded(BlockPos.containing(point)))
+                return true;
+            if (!wall)
+                SpellEffect.FIRE_LAND_CIRCLE.spawn(c, point);
+            for (var target : c.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                    e -> c.enemy(e) || wall && e == c.player && !c.player.isSpectator() && !c.player.isCreative())) {
+                if (wall) {
+                    var away = target.position().subtract(point);
+                    var impulse = away.scale(1 / (.1 + away.length())).multiply(.5, .01, .5);
+                    double speed = impulse.horizontalDistance();
+                    push(target, impulse.multiply(speed, 1, speed));
+                }
+                c.ignite(target, c.scaled(wall ? 2 : 1, 1));
+            }
+            return true;
+        }, () -> {});
+    }
+
     static void poison(SpellCast c, Vec3 center, int radius, int duration) {
-        c.repeat(duration, 20, age -> {
-            c.particles(ParticleTypes.SNEEZE, center, radius * .5, 15);
-            for (var e : c.near(center, radius))
-                buff(e, MobEffects.POISON, 50, (int) c.power);
-        });
+        floorSmoke(c, center, radius, false);
+        SpellTimeline.run(c.player, duration + 20, age -> {
+            if (age % 20 == 0) {
+                for (var victim : c.near(center, radius)) {
+                    for (var effect : java.util.List.of(MobEffects.POISON, MobEffects.CONFUSION, MobEffects.MOVEMENT_SLOWDOWN)) {
+                        if (!victim.hasEffect(effect))
+                            victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect, 600,
+                                Math.clamp((int) c.power, 0, 255), false, effect == MobEffects.POISON));
+                    }
+                }
+            }
+            return true;
+        }, () -> {});
+    }
+
+    static void floorSmoke(SpellCast c, Vec3 center, double radius, boolean blood) {
+        // Negative lifetime selects the blood tint in the client particle provider.
+        var data = blood ? (radius == 4 ? new Vec3(4, -18, 2.5) : new Vec3(2, -5, 1))
+            : (radius == 4 ? new Vec3(4, 40, 2) : new Vec3(1, 6, 1));
+        SpellEffect.FLOOR_SMOKE.spawn(c, center, data);
     }
 
     private static final class Zone {
         final SpellCast c;
         final Vec3 center;
-        double radius = 4;
 
         Zone(SpellCast c, Vec3 center) {
             this.c = c;
@@ -116,15 +182,12 @@ final class AreaSpells {
                 case MAGIC_SHIELD -> 400;
                 case HEALING_TOTEM -> c.scaled(200, 40);
                 case WATER_PUDDING -> c.scaled(300, 20);
-                case LAVA_LAND -> c.scaled(150, 10);
                 case LIGHT_JUDGEMENT -> c.scaled(150, 20);
                 case TENTACLE, TENTACLE_AREA -> 120;
                 case MUTATION_VINES -> 100;
                 case FANG_BUFFER -> 300;
-                case BLOOD_POOL -> 350;
                 case WIND_BARRIER -> c.scaled(200, 30);
-                case ICE_GLACE, SCORCH -> 20;
-                case SCORCHING_ASH -> 80;
+                case ICE_GLACE -> 20;
                 default -> 200;
             };
             int interval = switch (c.spell) {
@@ -133,8 +196,7 @@ final class AreaSpells {
                 case CUMULONIMBUS -> 30;
                 case FANG_BUFFER -> 15;
                 case LIGHT_JUDGEMENT -> 10;
-                case ATOMIC_HOLE, HEALING_TOTEM, TURN_UNDEAD, SCORCH -> 5;
-                case BLOOD_POOL, LAVA_LAND, SCORCHING_ASH -> 4;
+                case ATOMIC_HOLE, HEALING_TOTEM, TURN_UNDEAD -> 5;
                 default -> 2;
             };
             if (c.spell == MAGIC_SHIELD || c.spell == FIRE_OBELISK || c.spell == FIRE_OBELISK_AREA) {
@@ -154,6 +216,14 @@ final class AreaSpells {
                 case ICE_GLACE -> ModEntities.ICE_CHUNK.get();
                 default -> null;
             };
+            if (c.spell == FANG_BUFFER || c.spell == TURN_UNDEAD) {
+                SpellTimeline.run(c.player, duration, age -> {
+                    if (age % interval == 0)
+                        pulse(age);
+                    return true;
+                }, () -> {});
+                return;
+            }
             if (visual == null) {
                 c.repeat(duration, interval, this::pulse);
                 return;
@@ -208,24 +278,10 @@ final class AreaSpells {
                             push(e, e.position().subtract(center).normalize().scale(.8));
                     }
                 }
-                case FIRE_OBELISK, FIRE_OBELISK_AREA, LAVA_LAND, SCORCH, SCORCHING_ASH -> {
-                    boolean tower = c.spell == FIRE_OBELISK || c.spell == FIRE_OBELISK_AREA;
-                    double size = c.spell == SCORCH ? 4 + .25 * c.power : c.spell == SCORCHING_ASH ? 3 + .35 * c.power : 6;
-                    if (tower)
-                        SpellEffect.FIRE_SPREAD_MAGIC_EFFECT.spawn(c, center.add(0, 1.5, 0));
-                    else if (c.spell == SCORCHING_ASH) {
-                        if (age % 20 == 0)
-                            SpellEffect.SMOKE_ASH.spawn(c, center);
-                    } else if (c.spell == LAVA_LAND) {
-                        if (age % 20 == 0)
-                            SpellEffect.FIRE_LAND_CIRCLE.spawn(c, center);
-                    } else
-                        SpellEffect.FIRE_DRIP_EFFECT.spawn(c, c.scatter(center, size));
-                    for (var e : c.near(center, size)) {
-                        e.igniteForSeconds(c.spell == SCORCH ? c.scaled(3, 2) : c.scaled(1, 1));
-                        if (c.spell == SCORCHING_ASH)
-                            c.damage(e, .2 + .2 * c.power);
-                    }
+                case FIRE_OBELISK, FIRE_OBELISK_AREA -> {
+                    SpellEffect.FIRE_SPREAD_MAGIC_EFFECT.spawn(c, center.add(0, 1.5, 0));
+                    for (var e : c.near(center, 6))
+                        e.igniteForSeconds(c.scaled(1, 1));
                 }
                 case MAGIC_SHIELD -> {
                     c.particles(ParticleTypes.ENCHANT, center.add(0, 1, 0), .7, 5);
@@ -262,10 +318,19 @@ final class AreaSpells {
                     }
                 }
                 case TURN_UNDEAD -> {
-                    c.particles(ParticleTypes.END_ROD, center, 4, 20);
-                    for (var e : c.near(center, 10))
-                        if (e.getType().is(EntityTypeTags.UNDEAD))
-                            c.damage(e, e.getHealth() < 10 ? 1000 : .1 + .2 * c.power);
+                    for (var e : c.near(center, 10)) {
+                        if (!e.getType().is(EntityTypeTags.UNDEAD))
+                            continue;
+                        c.damage(e, .1 + .2 * c.power);
+                        if (e.isAlive() && e.getHealth() <= 10) {
+                            SpellEffect.UNDEAD_BOX.spawn(c, e.position());
+                            SpellTimeline.run(c.player, 1, tick -> {
+                                if (e.level() == c.level && c.enemy(e))
+                                    e.kill();
+                                return false;
+                            }, () -> {});
+                        }
+                    }
                 }
                 case HEALING_TOTEM -> {
                     SpellEffect.POTION_EFFECT.spawn(c, center, new Vec3(5, 25, 1));
@@ -278,14 +343,6 @@ final class AreaSpells {
                     if (age == 195)
                         c.level.explode(c.player, center.x, center.y, center.z, 6, Level.ExplosionInteraction.MOB);
                 }
-                case BLOOD_POOL -> {
-                    c.particles(ParticleTypes.CRIMSON_SPORE, center, radius * .5, 25);
-                    for (var e : c.near(center, radius)) {
-                        float before = e.getHealth();
-                        c.damage(e, 1);
-                        radius = Math.min(16, radius + .1 * Math.max(0, before - e.getHealth()));
-                    }
-                }
                 case TENTACLE, TENTACLE_AREA -> {
                     var tip = center.add(circle(age * .1, 1)).add(0, 2, 0);
                     for (var e : c.near(center, 4)) {
@@ -293,7 +350,7 @@ final class AreaSpells {
                         c.damage(e, 2);
                     }
                 }
-                case FANG_BUFFER -> c.near(center, 8).forEach(e -> c.fang(e.position(), 1));
+                case FANG_BUFFER -> c.near(center, 8).forEach(e -> FangSpells.buffer(c, e.position()));
                 case ICE_GLACE -> {
                     if (age == 19) {
                         c.particles(ParticleTypes.SNOWFLAKE, center, 1, 44);
